@@ -117,7 +117,7 @@ def profile_lock(profile):
 
 def checked_target(value, roots):
     path = Path(value)
-    if path.is_symlink() or not any(path.resolve().is_relative_to(r.resolve()) for r in roots):
+    if path.is_symlink() or not any(r.allows(path) if hasattr(r, 'allows') else path.resolve().is_relative_to(r.resolve()) for r in roots):
         raise ValueError('Destino fuera de las carpetas gestionadas: ' + str(path))
     return path
 

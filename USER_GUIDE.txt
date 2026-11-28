@@ -7,8 +7,10 @@ your game path, language and manager data stay separate from app versions.
 
 1. Steam libraries are detected on first launch. If needed, select your Steam
    folder; selecting the game folder remains an advanced fallback.
-2. Put the complete .pak/.utoc/.ucas set of each supported stage in the mods folder.
-3. Click Scan when you want to check the folder and prepare its game menu.
+2. Install a supported mod normally, keeping its original registry for first use.
+3. With ACR closed, click Scan. Recognized packages in Paks and its subfolders
+   are grouped into ~mods; old registries are replaced with a backed-up merged menu.
+   Unknown mods, game originals and backup/work folders remain untouched.
 4. Enable/Disable applies immediately, with ACR closed. Disabled stages are kept.
 5. Unknown packages are marked Not supported; table conflicts identify the package.
 
@@ -30,8 +32,10 @@ la configuración y los datos del gestor fuera de las carpetas de versiones.
 
 La app busca ACR en las bibliotecas de Steam. Si hace falta, indica la carpeta
 de Steam; elegir directamente ACR queda como alternativa avanzada.
-Copia cada conjunto completo .pak/.utoc/.ucas y pulsa
-Escanear cuando quieras revisar los tramos. Activar/desactivar se aplica al
+Instala el mod soportado normalmente y conserva su registro original la primera vez.
+Con ACR cerrado, pulsa Escanear: detecta en Paks y sus subcarpetas, agrupa los
+paquetes reconocidos en ~mods y sustituye los registros con respaldo. No toca
+archivos originales del juego, mods desconocidos ni carpetas de respaldo/work. Activar/desactivar se aplica al
 momento, con el juego cerrado; los tramos desactivados se conservan.
 Los mods desconocidos se marcan No soportado. Los conflictos indican el paquete.
 
@@ -59,3 +63,10 @@ Solo retira temporales propios identificados, abandonados hace mas de 24 horas.
 No elimina archivos del juego, mods, tramos desactivados ni work/ del exportador.
 Advanced configuration: cleanup.enabled, keep_backups, max_backup_mb,
 temp_max_age_hours and pinned_journals (inside the cleanup object).
+
+Thiérache 3.3 / 3.4: updates with the same verified package layout and registry
+can be recognized without a new manager release. Changed menus/layouts need review.
+BioBio 0.4.4 keeps its exact-release checks. Menu compatibility is not a driving test.
+Thiérache 3.3 / 3.4: admite actualizaciones con la misma estructura y registro
+verificados. Si cambian, requiere revisión. BioBio 0.4.4 mantiene su validación
+específica. La compatibilidad del menú no garantiza la calidad al conducir.

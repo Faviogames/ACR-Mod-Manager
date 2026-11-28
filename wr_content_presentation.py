@@ -15,12 +15,13 @@ LEGACY_DESCRIPTION='Stages imported from WRC Generations. Free Practice only.'
 
 def snapshot(manager,identity):
     from wr_content import read
+    from wr_content_discovery import folders
     result={}
     for path in (manager.state/'catalog').glob('*.stage.json'):
         try:
             data=read(path)
             if data.get('producer')!='StageExporter':continue
-            folder=next((folder for folder in (manager.mods,manager.disabled)
+            folder=next((folder for folder in folders(manager)
                          if all((folder/name).is_file() for name in data.get('files',{}))),None)
             if folder is None:continue
             manager.load_manifest(path,identity,files_root=folder)
@@ -173,7 +174,8 @@ def retain_installed(manager,records,previous):
     from wr_content_catalog import read_menu,retain_menu
     import wr_content_transaction as tx
     # Managed menu first; newly supplied exporter menus carry the latest presentation.
-    sources=sorted((p for p in manager.mods.glob('*.utoc') if is_menu(p.stem)),
+    from wr_content_discovery import menu_paths
+    sources=sorted(menu_paths(manager),
                    key=lambda p:(p.stem!=NAME,p.name))
     for toc in sources:
         with tx.temporary_directory(manager.state,prefix='adopt-') as temporary:

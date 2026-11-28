@@ -21,7 +21,7 @@ from wr_content_tools import ASSET_EXTS, MAIN, TABLES, Tools, asset_path
 from wr_menu_tables import (_rows, _row_map, _ownership, _by_table, _field, _references,
                             merge_menu_tables)
 
-REVISION = 7
+REVISION = 8
 NAME = 'pakchunk99-WrcgTables_P'
 EXTS = ('.pak', '.utoc', '.ucas')
 SCHEMA = 'stage-content/1'
@@ -93,6 +93,9 @@ class Manager:
         self.roots = (self.mods, self.disabled, self.state)
         self.log = log
         self.tools = Tools(config, log)
+        from wr_content_discovery import PackageScope
+        self.package_scope = PackageScope(self)
+        self.roots += (self.package_scope,)
         self.state.mkdir(parents=True, exist_ok=True)
         self.mods.mkdir(parents=True, exist_ok=True)
         if self.disabled.is_relative_to(self.mods.parent) or self.state.is_relative_to(self.mods):
@@ -145,6 +148,9 @@ class Manager:
                 raise ValueError('Archivo ausente o tamaño incorrecto: ' + name)
             if self.hashes.file(file) != record['sha256']:
                 raise ValueError('SHA256 incorrecto: ' + name)
+        if data.get('producer') == 'SandoRallyReviewed':
+            from wr_content_reviewed import verify_layout
+            verify_layout(self, Path(files_root) if files_root is not None else path.parent, known)
         if data.get('penalty_seconds') not in (None, 20):
             raise ValueError('Regla de penalización no admitida')
         tables = data.get('tables', {})
@@ -170,7 +176,8 @@ class Manager:
     def scan(self, identity, *, disabling=(), errors=None):
         result = []
         ids, tracks = set(), set()
-        for folder in (self.mods, self.disabled):
+        from wr_content_discovery import folders
+        for folder in folders(self):
             if not folder.exists():
                 continue
             sidecars = list(folder.glob('*.stage.json'))
@@ -181,8 +188,12 @@ class Manager:
                 internal = path.parent != folder
                 try:
                     data = self.load_manifest(path, identity, require_compatible=False, files_root=folder)
-                    if folder == self.mods and data['id'] not in disabling and identity['schema'] not in data['compatible_schemas']:
+                    if folder != self.disabled and data['id'] not in disabling and identity['schema'] not in data['compatible_schemas']:
                         raise ValueError('Tramo incompatible con el juego actual: ' + data['id'])
+                    previous=next((r for r in result if r['data']['id'].casefold()==data['id'].casefold()),None)
+                    if previous and previous['data']==data and folder!=self.disabled and previous['active']:
+                        previous.setdefault('duplicate_folders',[]).append(folder)
+                        continue
                     if data['id'].casefold() in ids or any(t.casefold() in tracks for t in package_tracks(data)):
                         raise ValueError('Colisión de identificador o nivel: ' + data['id'])
                 except (ValueError, OSError) as exc:
@@ -192,7 +203,7 @@ class Manager:
                     continue
                 ids.add(data['id'].casefold())
                 tracks.update(t.casefold() for t in package_tracks(data))
-                result.append(dict(path=path, folder=folder, internal=internal, data=data, active=folder == self.mods))
+                result.append(dict(path=path, folder=folder, internal=internal, data=data, active=folder != self.disabled))
         known = {name for r in result if r['active'] for name in r['data']['files']}
         for path in self.mods.iterdir():
             if (path.is_file() and path.suffix in EXTS and path.stem.startswith('pakchunk99-Wrcg')
@@ -209,9 +220,10 @@ class Manager:
         if self.mods.is_relative_to(self.tools.stock):
             roots = [self.tools.stock]
         from wr_content_sando import companion_paths
-        reviewed_menus = companion_paths(self, records)
+        from wr_content_discovery import menu_paths, containers
+        reviewed_menus = companion_paths(self, records) | {p.resolve() for p in menu_paths(self)}
         for root in roots:
-            for path in sorted(root.rglob('*.utoc')):
+            for path in containers(self):
                 if path.parent == self.tools.stock and (path.name == 'global.utoc' or
                         re.fullmatch(r'pakchunk\d+(?:optional)?-Windows\.utoc', path.name, re.I)):
                     continue
@@ -226,7 +238,7 @@ class Manager:
                 # Even a declared level pak cannot secretly replace menu tables.
                 if str(path.resolve()).casefold() in stage_tocs:
                     continue
-            for path in sorted(root.rglob('*.pak')):
+            for path in containers(self, extension='.pak'):
                 if path.parent == self.tools.stock and re.fullmatch(r'(?:global|pakchunk\d+(?:optional)?-Windows)\.pak',path.name,re.I):
                     continue
                 if path.with_suffix('.utoc').is_file():
@@ -310,8 +322,14 @@ class Manager:
                             raise FileExistsError(dst)
                         movement[dst] = src
                         movement[src] = None
+                    if not active:
+                        for duplicate in row.get('duplicate_folders', []):
+                            for name in record_files(row):
+                                if (duplicate/name).is_file(): movement[duplicate/name]=None
                     row['active'] = active
                     row['folder'] = destination
+            from wr_content_discovery import relocation
+            movement.update(relocation(self, records))
             active = sorted((r for r in records if r['active']), key=lambda r: r['data']['id'])
             if tracks is not None:
                 tracks = set(tracks)
@@ -323,7 +341,8 @@ class Manager:
                                     physics=tx.sha(Path(__file__).resolve().parent/'physics_recipe.json'),
                                     manifests=[r['data'] for r in active]))
             installed = read(self.state/'installed.json', {})
-            extra_menu=any(is_menu(p.stem) and p.stem!=NAME for p in self.mods.glob('*.utoc'))
+            from wr_content_discovery import menu_paths
+            extra_menu=any(p.parent!=self.mods or p.stem!=NAME for p in menu_paths(self))
             if (not movement and not output and not extra_menu and installed.get('signature') == signature and
                     all((self.mods/name).is_file() and self.hashes.file(self.mods/name) == value
                         for name, value in installed.get('files', {}).items()) and installed.get('files')):
@@ -391,9 +410,11 @@ class Manager:
                 tx.save(scratch/'installed.json', desired)
                 changes = {self.mods/name: package/name for name in files}
                 # Retire old tool-owned menu generations only, preserving them in the journal.
-                for path in self.mods.iterdir():
-                    if path.suffix in EXTS and is_menu(path.stem) and path.name not in files:
-                        changes[path] = None
+                for toc in menu_paths(self):
+                    if toc.parent==self.mods and toc.name in files: continue
+                    for ext in EXTS:
+                        path=toc.with_suffix(ext)
+                        if path.is_file(): changes[path]=None
                 from wr_content_sando import companion_paths
                 for path in companion_paths(self, records):
                     changes[path] = None
@@ -426,8 +447,12 @@ class Manager:
             self.log('Cleanup deferred; installed mods are unchanged: '+str(error))
 
     def stock_stamp(self):
-        return {p.name: [p.stat().st_size, p.stat().st_mtime_ns] for p in self.tools.stock.glob('*')
-                if p.is_file() and p.suffix in ('.utoc', '.ucas', '.pak')}
+        from wr_content_discovery import containers
+        paths={p for p in self.tools.stock.glob('*') if p.is_file() and p.suffix in EXTS}
+        for extension in ('.pak','.utoc'):
+            for toc in containers(self,extension=extension):
+                paths.update(toc.with_suffix(ext) for ext in EXTS if toc.with_suffix(ext).is_file())
+        return {str(p.resolve()): [p.stat().st_size,p.stat().st_mtime_ns] for p in paths}
 
 
 def package_tracks(data):

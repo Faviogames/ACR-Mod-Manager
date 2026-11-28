@@ -168,7 +168,27 @@
       "licence": {
         "summary": "© 2026 Oxmod. All rights reserved. No redistribution.",
         "draft": false
-      }
+      },
+      "additional_releases": [
+        {
+          "version": "3.4",
+          "files": {
+            "zz_acrxs_s_acrxsthi04_P.pak": {
+              "size": 347,
+              "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd"
+            },
+            "zz_acrxs_s_acrxsthi04_P.utoc": {
+              "size": 484557,
+              "sha256": "b39943e057214f8a608f2fcdb06cdcc2db3c7bb0e91907949a3047836d47d917"
+            },
+            "zz_acrxs_s_acrxsthi04_P.ucas": {
+              "size": 2038943664,
+              "sha256": "0639676305dbb3b6b7034e377624dc4c6d78fde6906443305c43bd8b86a3b000"
+            }
+          }
+        }
+      ],
+      "compatible_update_layout": "81cdb21869d2e44a8c329799a94554684e7a5d7447642f3c6f96bd06fe3a41d1"
     }
   }
 }

@@ -39,7 +39,8 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
     contents=manager.tools.listing(folder/(known['stem']+'.utoc'))
     if any(p in TABLES for p in contents) or not set(known['level_paths'])<=set(contents):
         raise ValueError('El contenido del nivel no coincide con la publicación revisada')
-    candidates=[folder,folder.parent/known['installer_registry']]
+    from wr_content_discovery import folders
+    candidates=list(dict.fromkeys([folder,folder.parent/known['installer_registry'],*folders(manager)]))
     source=next((p for p in candidates if all((p/name).is_file() for name in known['companion'])),None)
     if source is None:
         raise ValueError('Primera integración: falta el registro original de '+known['display_name'])
@@ -70,6 +71,7 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
                   built_with='ACR 26756580',penalty_seconds=None,display_name=known['display_name'],
                   author=known['author'],compatibility_scope='menu',catalog_origin='reviewed-external-local/1',
                   credits=known['credits'],licence=known['licence'],tables=selected,assets=assets)
+        if known.get('_compatible_update'): data['compatible_update_layout']=known['compatible_update_layout']
         assert set(_row_map(selected,'DT_Tracks'))==set(known['tracks'])
         if stamp!=(inventory_stamp(folder),inventory_stamp(source)):raise RuntimeError('El mod cambió durante la integración')
         tx.save(destination,data)
@@ -82,10 +84,73 @@ def prepare_incoming(manager,folder,identity,destination):
     result=[]
     for stage_id,known in catalogue().items():
         if known.get('adapter')=='explicit-paths/1' and (folder/(known['stem']+'.utoc')).is_file():
+            known=select_release(manager,folder,known)
             result.append(prepare_one(manager,folder,identity,stage_id,known,destination/(known['stem']+'.stage.json')))
     return result
 
 
 def adopt_one(manager,folder,identity,stage_id,known):
     cached=manager.state/'catalog'/(known['stem']+'.stage.json')
+    known=select_release(manager,folder,known)
+    if update_cached(manager,folder,identity,known,cached): return
     prepare_one(manager,folder,identity,stage_id,known,cached)
+
+
+def layout_digest(contents):
+    import json
+    return hashlib.sha256(json.dumps(sorted(contents.items()), separators=(',', ':')).encode()).hexdigest()
+
+
+def verify_layout(manager, folder, known):
+    expected = known.get('compatible_update_layout')
+    if not expected: return
+    toc = folder/(known['stem']+'.utoc')
+    contents = manager.tools.listing(toc)
+    if layout_digest(contents) != expected:
+        raise ValueError('La actualización cambió la estructura del mod; requiere revisión: '+known['stem'])
+
+
+def select_release(manager, folder, definition):
+    from wr_content_sando import releases
+    for known in releases(definition):
+        try: check_files(manager, folder, known['files'])
+        except ValueError: continue
+        return known
+    if not definition.get('compatible_update_layout'):
+        raise ValueError('Publicación externa incompleta o sin revisar: '+definition['stem'])
+    files = {}
+    for name in definition['files']:
+        path = folder/name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size <= 0:
+            raise ValueError('Paquete externo incompleto: '+str(path))
+        files[name] = dict(size=path.stat().st_size, sha256=manager.hashes.file(path))
+        if path.suffix=='.pak' and files[name]!=definition['files'][name]:
+            raise ValueError('El contenedor pak cambió; necesita revisión: '+name)
+    verify_layout(manager, folder, definition)
+    from wr_content_tools import run
+    run(manager.tools.ret, 'verify', folder/(definition['stem']+'.utoc'))
+    known = dict(definition, files=files, version='compatible-'+files[definition['stem']+'.utoc']['sha256'][:12])
+    known['_compatible_update'] = True
+    manager.log('Actualización del nivel compatible con la estructura y registro conocidos: '+definition['display_name'])
+    return known
+
+
+def update_cached(manager, folder, identity, known, cached):
+    from wr_content_sando import validate_reviewed
+    previous = read(cached, None)
+    if previous is None: return False
+    old = validate_reviewed(previous)
+    if previous['companion'] != known['companion'] or old.get('rows') != known.get('rows') or old.get('level_paths') != known.get('level_paths'):
+        return False
+    check_files(manager, folder, known['files'])
+    verify_layout(manager, folder, known)
+    updated = deepcopy(previous)
+    updated.update(version=known['version'], files=known['files'])
+    updated.pop('compatible_update_layout', None)
+    if known.get('_compatible_update'): updated['compatible_update_layout'] = known['compatible_update_layout']
+    with tx.temporary_directory(manager.state, prefix='adopt-') as temporary:
+        target = Path(temporary)/cached.name
+        tx.save(target, updated)
+        manager.load_manifest(target, identity, files_root=folder)
+        tx.save(cached, updated)
+    return True

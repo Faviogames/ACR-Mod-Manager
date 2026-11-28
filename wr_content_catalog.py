@@ -178,7 +178,8 @@ def adopt_installed(manager, identity):
     if not catalog:
         return
     pending=[]
-    for folder in (manager.mods,manager.disabled):
+    from wr_content_discovery import folders, menu_paths
+    for folder in folders(manager):
         for toc in sorted(folder.glob('pakchunk99-Wrcg*.utoc')):
             if is_menu(toc.stem) or toc.with_name(toc.stem+'.stage.json').exists():
                 continue
@@ -211,7 +212,7 @@ def adopt_installed(manager, identity):
         return
     manager.log('Reconociendo '+str(len(pending))+' tramos oficiales; creando la base de datos local…')
     before=(inventory_stamp(manager.mods),inventory_stamp(manager.disabled))
-    sources=list(sorted(p for p in manager.mods.glob('*.utoc') if is_menu(p.stem)))
+    sources=sorted(menu_paths(manager))
     sources += sorted((manager.state/'menu-sources/adopted').glob('*/*.utoc'), reverse=True)
     for folder in manager.config.get('menu_sources',[]):
         sources.extend(p for p in Path(folder).glob('*.utoc') if is_menu(p.stem))

@@ -207,7 +207,8 @@
     "No se ha encontrado ACR en las bibliotecas de Steam. ¿Quieres seleccionar su carpeta manualmente?": "ACR was not found in your Steam libraries. Would you like to select its folder manually?",
     "Selecciona la carpeta de Assetto Corsa Rally o su carpeta Paks": "Select the Assetto Corsa Rally folder or its Paks folder",
     "La limpieza automática conserva los últimos 3 respaldos de menú. El límite predeterminado es 512 MB; los respaldos fijados y los datos de recuperación quedan protegidos.": "Automatic cleanup keeps the latest 3 menu backups. The default budget is 512 MB; pinned backups and recovery data stay protected.",
-    "Mod activo: en el juego": "Mod active: in game"
+    "Mod activo: en el juego": "Mod active: in game",
+    "Publicación externa no revisada": "Unreviewed external release"
   },
   "prefixes": {
     "Tablas instaladas; respaldo: ": "Tables installed; backup: ",
@@ -230,6 +231,12 @@
     "Colisión de fila: ": "Row collision: ",
     "Colisión de imagen de menú: ": "Menu image collision: ",
     "Tramo no encontrado: ": "Stage not found: ",
-    "Mod externo no soportado: ": "Unsupported external mod: "
+    "Mod externo no soportado: ": "Unsupported external mod: ",
+    "Actualización del nivel compatible con la estructura y registro conocidos: ": "Level update matches the known package layout and menu registry: ",
+    "La actualización cambió la estructura del mod; requiere revisión: ": "The update changed the mod package layout and needs review: ",
+    "El contenedor pak cambió; necesita revisión: ": "The legacy pak container changed and needs review: ",
+    "Paquete externo incompleto: ": "Incomplete external package: ",
+    "Dos versiones distintas del mismo paquete: ": "Two different versions of the same package: ",
+    "Publicación externa incompleta o sin revisar: ": "Incomplete or unreviewed external release: "
   }
 }

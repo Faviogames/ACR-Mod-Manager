@@ -19,9 +19,26 @@ def catalogue():
     return data.get('packages',{})
 
 
+def releases(definition):
+    yield definition
+    for release in definition.get('additional_releases', []):
+        yield dict(definition, **release)
+
+
 def validate_reviewed(data):
-    known=catalogue().get(data.get('id'))
-    if not known or any(data.get(key)!=known[key] for key in ('files','tracks','version','compatible_schemas','companion')):
+    definition=catalogue().get(data.get('id'))
+    if not definition:
+        raise ValueError('Publicación externa no revisada')
+    known=next((item for item in releases(definition)
+                if all(data.get(key)==item[key] for key in ('files','tracks','version','compatible_schemas','companion'))), None)
+    if known is None and definition.get('compatible_update_layout') == data.get('compatible_update_layout') and definition.get('compatible_update_layout'):
+        import re
+        files=data.get('files', {})
+        if (all(data.get(key)==definition[key] for key in ('tracks','compatible_schemas','companion'))
+                and set(files)==set(definition['files']) and all(files[name]==info for name,info in definition['files'].items() if name.endswith('.pak')) and str(data.get('version','')).startswith('compatible-')
+                and all(type(info.get('size')) is int and info['size']>0 and re.fullmatch('[a-f0-9]{64}',info.get('sha256','')) for info in files.values())):
+            known=dict(definition,files=files,version=data['version'])
+    if known is None:
         raise ValueError('Publicación externa no revisada; se necesita actualizar su compatibilidad')
     if data.get('track')!=known['tracks'][0]:
         raise ValueError('Tramo principal externo no válido')
@@ -37,8 +54,9 @@ def companion_paths(manager,records):
             continue
         known=validate_reviewed(data)
         expected=known['companion']
-        present=[manager.mods/name for name in expected if (manager.mods/name).exists()]
-        if present and len(present)!=len(expected):
+        from wr_content_discovery import folders
+        present=[folder/name for folder in folders(manager) for name in expected if (folder/name).exists()]
+        if any(sum((folder/name).exists() for name in expected) not in (0,len(expected)) for folder in folders(manager)):
             raise ValueError('Registro externo incompleto; no se sustituye automáticamente')
         for path in present:
             info=expected[path.name]
@@ -52,16 +70,21 @@ def adopt_installed(manager,identity):
     from wr_content_catalog import read_menu
     from wr_content import TABLES
     import tempfile
-    for stage_id,known in catalogue().items():
-        stem=known['stem']
-        for folder in (manager.mods,manager.disabled):
+    from wr_content_discovery import folders
+    for stage_id,definition in catalogue().items():
+        stem=definition['stem']
+        for folder in folders(manager):
+            known=definition
             toc=folder/(stem+'.utoc')
             if not toc.is_file():
                 continue
             cached=manager.state/'catalog'/(stem+'.stage.json')
             if cached.is_file():
-                manager.load_manifest(cached,identity,files_root=folder)
-                continue
+                try:
+                    manager.load_manifest(cached,identity,files_root=folder)
+                    continue
+                except ValueError as error:
+                    if not str(error).startswith(('SHA256 incorrecto:', 'Archivo ausente o tamaño incorrecto:')): raise
             if known.get('adapter')=='explicit-paths/1':
                 from wr_content_reviewed import adopt_one
                 adopt_one(manager,folder,identity,stage_id,known)

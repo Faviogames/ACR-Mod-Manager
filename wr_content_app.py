@@ -121,7 +121,7 @@ class Engine:
         for record in records:
             data=record['data']
             row=stage_details(data)
-            ready=record['active'] and menu_matches and not other_menus and data['id'] in installed.get('stages',[])
+            ready=not adoption_error and not issue and record['active'] and menu_matches and not other_menus and data['id'] in installed.get('stages',[])
             row.update(active=record['active'], valid=True, menu_ready=ready,
                        compatible=identity['schema'] in data['compatible_schemas'])
             if data.get('preview'):
@@ -129,7 +129,9 @@ class Engine:
             rows.append(row)
         known={r['path'].name.removesuffix('.stage.json') for r in records}
         problems={(folder,stem):reason for folder,stem,reason in errors}
-        for folder,active in ((manager.mods,True),(manager.disabled,False)):
+        from wr_content_discovery import folders
+        for folder in folders(manager):
+            active=folder!=manager.disabled
             for row in unregistered_packages(folder,active,registered=known):
                 official=not row['external']
                 row['reason']='Requiere revisión' if official else 'No soportado'
