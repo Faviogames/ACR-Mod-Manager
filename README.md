@@ -6,7 +6,11 @@ Manage supported community stages for Assetto Corsa Rally without Stage Exporter
 
 [Roadmap](ROADMAP.md) â€” storage, compatibility and future improvements.
 
-## Update 0.2.2
+## Update 0.2.3
+
+Restores Belgium artwork/descriptions and preserves presentation from newly supplied exporter menus. Click **Scan with ACR closed** after updating. The app can recover previews from the supported authored UI texture layout without the exporter core. Unknown texture layouts are not decoded; packages must contain the artwork or use an updated authored catalogue.
+
+## Previous update 0.2.2
 
 Fixes Portugal stage artwork and descriptions, cached presentation refresh and old placeholder references. After updating, click **Scan with ACR closed**; stage re-export is not required. Real user presentation edits are retained; native baseline tables still come from the installed game.
 
@@ -118,3 +122,10 @@ Checks: `python/python.exe -m unittest test_content test_content_app test_manual
 Third-party notices are in [licenses](licenses/). Game names and trademarks belong to their respective owners. This project is independent of the game developers.
 
 Developer presentation refresh: run `prepare_official_catalog.py --exporter <exporter-root>` and `build_official_database.py --exporter <exporter-root> --worker <isolated-worker.exe>`. Copy `developer/_cm_cook_authored.py` into the isolated worker's `_internal/` first. No exporter work cache or game paks are modified by this authored-art build. `official_presentation.json` carries definition revisions; the developer worker is never part of the standalone runtime.
+
+
+## Local metadata repair — 2026-11-28
+
+Menu engine revision7 preserves presentation from newly installed tool-owned exporter menus before retiring them. An additional exporter menu bypasses the unchanged-library shortcut. New menu art can supply app previews directly from the verified single-mip B8G8R8A8 UI texture layout, using only the standard library; unsupported layouts are not guessed. A country fallback is marked as location artwork. Official authored previews/descriptions were refreshed from current owner inputs, including ZonneBeke, Dikkebus and Kemmelberg. Standalone runtime does not depend on the exporter core. A level-only pak cannot supply images it does not contain: include its original menu on first import or an updated authored catalogue.
+
+Validation: py_compile;44 unit tests (one optional integration test skipped); real Belgium manifests/previews; seven original-game menu tables merged with nine installed stages, serialized/read back and packaged in E:,1234 compressed blocks verified identical. No pak installed by this repair. With ACR closed, click Scan to apply. Backups and evidence: analisis/parches/metadata_20261128; isolated work: E:/StageExporter_test/manager-metadata-fix-20261128. No exports cancelled and no work/ content deleted.

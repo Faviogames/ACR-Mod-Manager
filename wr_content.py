@@ -21,7 +21,7 @@ from wr_content_tools import ASSET_EXTS, MAIN, TABLES, Tools, asset_path
 from wr_menu_tables import (_rows, _row_map, _ownership, _by_table, _field, _references,
                             merge_menu_tables)
 
-REVISION = 6
+REVISION = 7
 NAME = 'pakchunk99-WrcgTables_P'
 EXTS = ('.pak', '.utoc', '.ucas')
 SCHEMA = 'stage-content/1'
@@ -323,7 +323,8 @@ class Manager:
                                     physics=tx.sha(Path(__file__).resolve().parent/'physics_recipe.json'),
                                     manifests=[r['data'] for r in active]))
             installed = read(self.state/'installed.json', {})
-            if (not movement and not output and installed.get('signature') == signature and
+            extra_menu=any(is_menu(p.stem) and p.stem!=NAME for p in self.mods.glob('*.utoc'))
+            if (not movement and not output and not extra_menu and installed.get('signature') == signature and
                     all((self.mods/name).is_file() and self.hashes.file(self.mods/name) == value
                         for name, value in installed.get('files', {}).items()) and installed.get('files')):
                 self.hashes.save()

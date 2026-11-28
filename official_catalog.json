@@ -7,7 +7,9 @@
       "name": "ZonneBeke",
       "country": "Bélgica",
       "level": "/Game/Levels/WrcgBeES1",
-      "variant": "WrcgBeES1Full"
+      "variant": "WrcgBeES1Full",
+      "preview": "art/30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487.png",
+      "preview_sha256": "30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487"
     },
     "WrcgBeSS1": {
       "id": "favio_be_ss1",
@@ -15,7 +17,9 @@
       "name": "Dikkebus",
       "country": "Bélgica",
       "level": "/Game/Levels/WrcgBeSS1",
-      "variant": "WrcgBeSS1Full"
+      "variant": "WrcgBeSS1Full",
+      "preview": "art/30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487.png",
+      "preview_sha256": "30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487"
     },
     "WrcgBeSS2": {
       "id": "favio_be_ss2",
@@ -23,7 +27,9 @@
       "name": "Kemmelberg",
       "country": "Bélgica",
       "level": "/Game/Levels/WrcgBeSS2",
-      "variant": "WrcgBeSS2Full"
+      "variant": "WrcgBeSS2Full",
+      "preview": "art/c251fc27214213f771495a6f60cdd6ea2bb6d1538ee5e8df64d00cab6e5ebf1c.png",
+      "preview_sha256": "c251fc27214213f771495a6f60cdd6ea2bb6d1538ee5e8df64d00cab6e5ebf1c"
     },
     "WrcgEsSS1": {
       "id": "favio_es_ss1",
@@ -623,7 +629,9 @@
       "name": "Dikkebus reverse",
       "country": "Belgium",
       "level": "/Game/Levels/WrcgBeSS1R",
-      "variant": "WrcgBeSS1RFull"
+      "variant": "WrcgBeSS1RFull",
+      "preview": "art/30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487.png",
+      "preview_sha256": "30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487"
     },
     "WrcgBeSS2R": {
       "id": "favio_be_ss2r",
@@ -631,7 +639,9 @@
       "name": "Kemmelberg reverse",
       "country": "Belgium",
       "level": "/Game/Levels/WrcgBeSS2R",
-      "variant": "WrcgBeSS2RFull"
+      "variant": "WrcgBeSS2RFull",
+      "preview": "art/c251fc27214213f771495a6f60cdd6ea2bb6d1538ee5e8df64d00cab6e5ebf1c.png",
+      "preview_sha256": "c251fc27214213f771495a6f60cdd6ea2bb6d1538ee5e8df64d00cab6e5ebf1c"
     },
     "WrcgBeES1R": {
       "id": "favio_be_es1r",
@@ -639,7 +649,9 @@
       "name": "ZonneBeke reverse",
       "country": "Belgium",
       "level": "/Game/Levels/WrcgBeES1R",
-      "variant": "WrcgBeES1RFull"
+      "variant": "WrcgBeES1RFull",
+      "preview": "art/30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487.png",
+      "preview_sha256": "30c1e05723ecae642548e7f00f317e7fe78dbf83e1ec28bccb2cb30f02262487"
     },
     "WrcgGrSS1": {
       "id": "favio_gr_ss1",

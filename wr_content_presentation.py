@@ -1,7 +1,7 @@
 """Preserve user-edited addon presentation; native baseline and gameplay rows stay fresh."""
 from copy import deepcopy
 from pathlib import Path
-import base64,hashlib
+import base64,hashlib,struct,zlib
 from wr_content_imports import remap_row
 from wr_menu_tables import _rows,_row_map,_field,_references
 
@@ -46,6 +46,36 @@ def canonical(prop,asset):
     if 'CultureInvariantString' in prop:
         return {'text':prop.get('CultureInvariantString') if prop.get('CultureInvariantString') is not None else prop.get('Value')}
     return remap_row(prop,asset,{'Imports':[]}) if prop is not None else None
+
+def cooked_preview(raw):
+    """Decode only the verified single-mip UI layout written by Stage Exporter."""
+    token=b'PF_B8G8R8A8\x00';index=raw.find(token)
+    if index<16 or raw.find(token,index+1)!=-1:return None
+    width,height,depth,name_size=struct.unpack_from('<4i',raw,index-16)
+    if not (0<width<=8192 and 0<height<=8192 and depth==1 and name_size==len(token)):return None
+    start=index+len(token)+12;end=start+width*height*4
+    if end+28!=len(raw) or struct.unpack_from('<3i',raw,index+len(token))!=(0,1,0):return None
+    if struct.unpack_from('<7I',raw,end)!=(width,height,1,0,0,0,0x9e2a83c1):return None
+    pixels=bytearray(raw[start:end]);pixels[0::4],pixels[2::4]=pixels[2::4],pixels[0::4]
+    stride=width*4
+    scanlines=b''.join(b'\x00'+pixels[i:i+stride] for i in range(0,len(pixels),stride))
+    def chunk(kind,value):
+        return struct.pack('>I',len(value))+kind+value+struct.pack('>I',zlib.crc32(kind+value)&0xffffffff)
+    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',width,height,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(scanlines))+chunk(b'IEND',b'')
+    return png if len(png)<=8*1024*1024 else None
+
+
+def update_preview(data):
+    candidates=[('/T_'+data['track']+'_'+slot+'.uexp','stage') for slot in ('Background','Card')]
+    candidates += [('/T_'+location+'Background.uexp','location') for location in _row_map(data.get('tables',{}),'DT_TracksLocations')]
+    for suffix,scope in candidates:
+        asset=next((value for name,value in data.get('assets',{}).items() if name.endswith(suffix)),None)
+        if asset is None:continue
+        raw=cooked_preview(base64.b64decode(asset['data'],validate=True))
+        if raw is not None:
+            data['preview']=dict(data=base64.b64encode(raw).decode(),size=len(raw),sha256=hashlib.sha256(raw).hexdigest(),kind=scope)
+            return
+
 
 def preserve(records,previous,tables,legacy):
     """Three-way presentation merge: last managed definition, current menu, new catalogue."""
@@ -134,15 +164,19 @@ def preserve(records,previous,tables,legacy):
             if package not in overrides['packages']:overrides['packages'].append(package)
             changed=True
         if changed:
+            update_preview(data)
             data['presentation_overrides']=overrides
             record['_presentation_changed']=True
 
 def retain_installed(manager,records,previous):
-    from wr_content import NAME
-    from wr_content_catalog import read_menu
+    from wr_content import NAME,is_menu
+    from wr_content_catalog import read_menu,retain_menu
     import wr_content_transaction as tx
-    toc=manager.mods/(NAME+'.utoc')
-    if not toc.is_file():return
-    with tx.temporary_directory(manager.state,prefix='adopt-') as temporary:
-        legacy=Path(temporary);tables=read_menu(manager,toc,legacy)
-        preserve(records,previous,tables,legacy)
+    # Managed menu first; newly supplied exporter menus carry the latest presentation.
+    sources=sorted((p for p in manager.mods.glob('*.utoc') if is_menu(p.stem)),
+                   key=lambda p:(p.stem!=NAME,p.name))
+    for toc in sources:
+        with tx.temporary_directory(manager.state,prefix='adopt-') as temporary:
+            legacy=Path(temporary);tables=read_menu(manager,toc,legacy)
+            preserve(records,previous,tables,legacy)
+            if toc.stem!=NAME:retain_menu(manager,toc)
