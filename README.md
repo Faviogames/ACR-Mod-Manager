@@ -1,10 +1,10 @@
 # ACR Pak Manager
 
-Manage supported community stages for Assetto Corsa Rally without Stage Exporter or WRC Generations.
+Manage supported community stages for Assetto Corsa Rally
 
-**[Download the Windows installer](https://github.com/Faviogames/ACR-Mod-Manager/releases/latest)** Â· **[Your records online!](https://acrsplits.online/)**
+**[Download the Windows installer](https://github.com/Faviogames/ACR-Mod-Manager/releases/latest)
 
-[Roadmap](ROADMAP.md) â€” storage, compatibility and future improvements.
+[Your records online!](https://acrsplits.online/)**
 
 
 ## Get started
