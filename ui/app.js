@@ -153,6 +153,7 @@ async function boot() {
     $('updates').classList.toggle('update-available',update.status==='available');
     $('update-badge').hidden=update.status!=='available';
     $('updates').title=update.status==='available'?t('Nueva versión disponible: {version}',{version:update.version}):t('Buscar actualizaciones');
+    $('app-version').textContent='v'+(state.release?.version || '');
     $('installed-version').textContent=t('Versión instalada: {version}',{version:state.release?.version || '0.1.0'});
     const updateText={idle:'Pulsa Comprobar para consultar GitHub.',checking:'Buscando actualizaciones en GitHub…',available:'Hay una nueva versión: {version}',current:'Tienes la versión más reciente.',unpublished:'Todavía no hay una versión pública en GitHub.',preparing:'La nueva versión aún no tiene un paquete descargable.',unreachable:'No se pudo consultar GitHub. Comprueba tu conexión e inténtalo de nuevo.'};
     $('update-status').textContent=t(updateText[update.status] || updateText.unreachable,{version:update.version || ''});

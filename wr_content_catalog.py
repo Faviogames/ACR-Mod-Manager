@@ -11,7 +11,7 @@ import shutil
 import tempfile
 from copy import deepcopy
 
-from wr_content import (EXTS, MAIN, TABLES, inventory_stamp, is_menu, read, register)
+from wr_content import (EXTS, MAIN, TABLES, StaleFiles, inventory_stamp, is_menu, read, register)
 from wr_content_tools import run
 from wr_content_transaction import save
 from wr_menu_tables import _row_map
@@ -165,10 +165,8 @@ def cached_record(manager, folder, toc, identity):
         if data.get('producer')=='StageExporter' and revisions.get(data.get('track')) and (data.get('definition_revision')!=revisions[data['track']] or data.get('presentation_policy')!=2):
             return False
         return True
-    except ValueError as exc:
-        if str(exc).startswith(('SHA256 incorrecto:', 'Archivo ausente o tamaño incorrecto:')):
-            return False
-        raise
+    except StaleFiles:
+        return False
 
 
 def adopt_installed(manager, identity):

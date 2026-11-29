@@ -38,6 +38,16 @@
           "sha256": "7746e6058e041b9d1241c543bf4d3aa95b1f7c086ca8d93306fc77cb15022338"
         }
       },
+      "additional_releases": [
+        {
+          "version": "0.4.5",
+          "companion": {
+            "pakchunk99-SandoRegistry_2_P.pak": {"size": 347, "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd"},
+            "pakchunk99-SandoRegistry_2_P.ucas": {"size": 1832148, "sha256": "ddce25e824f1b7d59d9c385b3cc27c5151d88ff471bc9f42c584f8931410cf16"},
+            "pakchunk99-SandoRegistry_2_P.utoc": {"size": 1606, "sha256": "55e6949b573b4b5a92fe11bf9acdacebf8da4b90439dc06fd337ad99b13a7586"}
+          }
+        }
+      ],
       "credits": [
         {
           "what": "stage",
@@ -79,30 +89,7 @@
         "summary": "free download from SandoRally.com for personal play; no selling or paywalls; no changes, conversions or reuse without written permission",
         "draft": false
       },
-      "stem": "pakchunk99-ChileBioBio_P",
-      "additional_releases": [
-        {
-          "version": "0.4.5",
-          "recipe_import": {
-            "registration": {
-              "size": 2742,
-              "sha256": "17917d4794bddb30b7644b15f10aae0d02e31654ed28b8ff7976d15186f1ee62"
-            },
-            "images": {
-              "Logo": {
-                "path": "data/ui/location_logo.png",
-                "size": 47592,
-                "sha256": "53e2d53de6781dfddda97a5e765e3458047fa013d4dcd58f33516f04b561ffa5"
-              },
-              "Background": {
-                "path": "data/ui/location_background.png",
-                "size": 88943,
-                "sha256": "80fd1f5041ad51c35dfd090b7d66067be51af512d16ddccae793e6c5e8fb722b"
-              }
-            }
-          }
-        }
-      ]
+      "stem": "pakchunk99-ChileBioBio_P"
     },
     "oxmod_thierache_s1": {
       "adapter": "explicit-paths/1",

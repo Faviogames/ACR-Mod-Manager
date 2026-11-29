@@ -85,9 +85,26 @@ class DiscoveryTests(unittest.TestCase):
             adopt_installed(self.manager,{'schema':'fixture'})
             load.assert_called_once_with(cached,{'schema':'fixture'},files_root=self.paks)
             self.assertEqual(len(companion_paths(self.manager,[dict(data=data)])),3)
+            # A later reviewed registry build (e.g. Sando 0.4.5) is accepted too.
+            new=dict((n,dict(size=10,sha256=hashlib.sha256(b'registry-2').hexdigest())) for n in known['companion'])
+            known['additional_releases']=[dict(companion=new)]
+            for n in new:(self.paks/n).write_bytes(b'registry-2')
+            self.assertEqual(len(companion_paths(self.manager,[dict(data=data)])),3)
+            for n in known['companion']:(self.paks/n).write_bytes(b'registry')
             (self.paks/'pakchunk99-SandoRegistry_2_P.utoc').write_bytes(b'changed registry')
             with self.assertRaises(ValueError):companion_paths(self.manager,[dict(data=data)])
         self.assertEqual(self.native.read_bytes(),b'GAME ORIGINAL')
+
+    def test_full_registry_keeps_only_the_mod_rows(self):
+        from wr_content_sando import owned_rows
+        ref=lambda t,r:dict(Name='Location',StructType='DBReference',Value=[dict(Name='Table',Value=t),dict(Name='Row',Value=r)])
+        table=lambda *rows:dict(Exports=[dict(Table=dict(Data=[dict(Name=n,Value=v) for n,v in rows]))])
+        tables={'TrackSelection/DT_Tracks.uasset':table(('Native',[]),('Mine',[ref('TracksLocations','LocMine')])),
+                'TrackSelection/DT_TracksLocations.uasset':table(('LocNative',[]),('LocMine',[]))}
+        kept=owned_rows(tables,['Mine'])
+        self.assertEqual([r['Name'] for r in kept['TrackSelection/DT_Tracks.uasset']['Exports'][0]['Table']['Data']],['Mine'])
+        self.assertEqual([r['Name'] for r in kept['TrackSelection/DT_TracksLocations.uasset']['Exports'][0]['Table']['Data']],['LocMine'])
+        self.assertEqual(len(tables['TrackSelection/DT_Tracks.uasset']['Exports'][0]['Table']['Data']),2)
 
     def test_scan_groups_identical_installed_copies(self):
         row=self.record(self.paks);self.record(self.manager.mods)

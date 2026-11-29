@@ -84,6 +84,10 @@ def terminal_progress(name, done, total):
           end='\n' if done == total else '', flush=True)
 
 
+class StaleFiles(ValueError):
+    """Package files differ from a cached manifest; the cache is stale, not corrupt."""
+
+
 class Manager:
     def __init__(self, config, log=print, progress=terminal_progress):
         self.config = config
@@ -145,9 +149,9 @@ class Manager:
         for name, record in files.items():
             file = (Path(files_root) if files_root is not None else path.parent)/name
             if file.is_symlink() or not file.is_file() or file.stat().st_size != record['size']:
-                raise ValueError('Archivo ausente o tamaño incorrecto: ' + name)
+                raise StaleFiles('Archivo ausente o tamaño incorrecto: ' + name)
             if self.hashes.file(file) != record['sha256']:
-                raise ValueError('SHA256 incorrecto: ' + name)
+                raise StaleFiles('SHA256 incorrecto: ' + name)
         if data.get('producer') == 'SandoRallyReviewed':
             from wr_content_reviewed import verify_layout
             verify_layout(self, Path(files_root) if files_root is not None else path.parent, known)
@@ -257,22 +261,6 @@ class Manager:
             identity = self.identity()
             from wr_content_presentation import snapshot, retain_installed
             previous_presentation=snapshot(self,identity)
-            prepared_sando=None
-            if incoming:
-                from wr_content_sando_recipe import package_folder,metadata_folder,prepare
-                candidate=package_folder(Path(incoming).resolve())
-                if (candidate/'pakchunk99-ChileBioBio_P.utoc').is_file() and metadata_folder(candidate):
-                    prepared_sando=Path(incoming_temp)/'pakchunk99-ChileBioBio_P.stage.json'
-                    prepare(self,candidate,identity,prepared_sando)
-                    incoming=candidate
-                    from wr_content_discovery import folders
-                    from wr_content_reviewed import check_files
-                    data=read(prepared_sando)
-                    for folder in folders(self):
-                        if (folder/'pakchunk99-ChileBioBio_P.utoc').is_file():
-                            check_files(self,folder,data['files'])
-                            tx.save(self.state/'catalog'/prepared_sando.name,data)
-                            break
             from wr_content_catalog import adopt_installed
             adopt_installed(self, identity)
             disabling = set(deactivate) | ({toggle[0]} if toggle and not toggle[1] else set())
@@ -282,15 +270,14 @@ class Manager:
             movement = {}
             source_stamp = None
             if incoming:
-                from wr_content_sando_recipe import package_folder
-                incoming = package_folder(Path(incoming).resolve())
+                incoming = Path(incoming).resolve()
                 if incoming == self.mods or incoming == self.disabled or incoming.is_relative_to(self.mods):
                     raise ValueError('La carpeta de entrada debe estar fuera del perfil instalado')
                 manifests = sorted(incoming.glob('*.stage.json'))
                 internal_incoming=not manifests
                 if not manifests:
                     from wr_content_catalog import prepare_incoming
-                    manifests=[prepared_sando] if prepared_sando is not None else prepare_incoming(self,incoming,identity,Path(incoming_temp))
+                    manifests=prepare_incoming(self,incoming,identity,Path(incoming_temp))
                 source_stamp = inventory_stamp(incoming)
                 additions = []
                 for path in manifests:
@@ -309,21 +296,18 @@ class Manager:
                     previous = next((r for r in records if r['data']['id'] == data['id']), None)
                     if previous and previous['active'] and previous['data'] == data:
                         continue
-                    same_level=bool(previous and previous['active'] and previous.get('folder')==self.mods and previous['data']['files']==data['files'])
                     if previous:
                         for name in record_files(previous):
-                            if same_level and name in data['files']: continue
                             movement[previous.get('folder', previous['path'].parent)/name] = None
                         records.remove(previous)
                     if any(set(t.casefold() for t in package_tracks(r['data'])) & set(t.casefold() for t in package_tracks(data)) for r in records):
                         raise ValueError('Otro autor ya registra ese nivel: ' + data['track'])
                     for name in [*data['files']]+([] if internal_incoming else [path.name]):
                         destination = self.mods/name
-                        if same_level and name in data['files']: continue
                         if destination.exists() and destination not in movement:
                             raise FileExistsError('Paquete no gestionado: ' + str(destination))
                         movement[destination] = incoming/name
-                    additions.append(dict(path=path,folder=self.mods if same_level else incoming,internal=internal_incoming,data=data,active=True))
+                    additions.append(dict(path=path,folder=incoming,internal=internal_incoming,data=data,active=True))
                 records.extend(additions)
             toggles = [(key, False) for key in deactivate] + ([toggle] if toggle else [])
             for target, active in toggles:

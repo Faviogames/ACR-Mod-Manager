@@ -5,7 +5,7 @@ from copy import deepcopy
 import base64
 import hashlib
 
-from wr_content import EXTS, read, inventory_stamp, is_menu
+from wr_content import EXTS, StaleFiles, read, inventory_stamp, is_menu
 from wr_content_transaction import save
 from wr_menu_tables import _ownership, _join_ownership, _rows, _row_map
 
@@ -31,15 +31,6 @@ def validate_reviewed(data):
         raise ValueError('Publicación externa no revisada')
     known=next((item for item in releases(definition)
                 if all(data.get(key)==item[key] for key in ('files','tracks','version','compatible_schemas','companion'))), None)
-    if data.get('catalog_origin')=='reviewed-sando-recipe/1':
-        known=None
-        import re
-        for release in releases(definition):
-            spec=release.get('recipe_import')
-            if (spec and data.get('recipe_sha256')==spec['registration']['sha256']
-                    and isinstance(data.get('version'),str) and len(data['version'])<=32 and re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',data['version'])
-                    and all(data.get(key)==release[key] for key in ('files','tracks','compatible_schemas','companion'))):
-                known=dict(release,version=data['version']);break
     if known is None and definition.get('compatible_update_layout') == data.get('compatible_update_layout') and definition.get('compatible_update_layout'):
         import re
         files=data.get('files', {})
@@ -54,6 +45,12 @@ def validate_reviewed(data):
     return known
 
 
+def installed(manager,option):
+    from wr_content_discovery import folders
+    return any((f/n).is_file() and (f/n).stat().st_size==i['size'] and manager.hashes.file(f/n)==i['sha256']
+               for f in folders(manager) for n,i in option.items() if n.endswith('.utoc'))
+
+
 def companion_paths(manager,records):
     """Only exact, reviewed registry triplets may be retired with a journal backup."""
     result=set()
@@ -62,22 +59,31 @@ def companion_paths(manager,records):
         if data.get('producer')!='SandoRallyReviewed':
             continue
         known=validate_reviewed(data)
-        expected=known['companion']
         from wr_content_discovery import folders
+        # Several reviewed registry builds exist (0.4.4, 0.4.5); the installed one must match one exactly.
+        expected=next((r['companion'] for r in releases(catalogue()[data['id']]) if installed(manager,r['companion'])),known['companion'])
         present=[folder/name for folder in folders(manager) for name in expected if (folder/name).exists()]
         if any(sum((folder/name).exists() for name in expected) not in (0,len(expected)) for folder in folders(manager)):
             raise ValueError('Registro externo incompleto; no se sustituye automáticamente')
-        for folder in folders(manager):
-            paths=[folder/name for name in expected if (folder/name).exists()]
-            if not paths:continue
-            for path in paths:
-                if path.is_symlink():raise ValueError('Registro externo enlazado: '+str(path))
-            exact=all(path.stat().st_size==expected[path.name]['size'] and manager.hashes.file(path)==expected[path.name]['sha256'] for path in paths)
-            if not exact:
-                from wr_content_sando_recipe import validate_generated_registry
-                validate_generated_registry(manager,data,known,next(path for path in paths if path.suffix=='.utoc'))
-            result.update(path.resolve() for path in paths)
+        for path in present:
+            info=expected[path.name]
+            if path.is_symlink() or path.stat().st_size!=info['size'] or manager.hashes.file(path)!=info['sha256']:
+                raise ValueError('El registro externo cambió; hay que revisar sus tablas antes de sustituirlo')
+            result.add(path.resolve())
     return result
+
+
+def owned_rows(tables,tracks):
+    """Keep only the rows that belong to the given tracks; the rest of a full registry is native."""
+    owned=_join_ownership(*(_ownership(tables,t) for t in tracks))
+    selected={}
+    for relative,asset in tables.items():
+        name=Path(relative).stem
+        keys=set(owned['locations'] if name.startswith('DT_TracksLocations') else owned.get(name,[]))
+        part=deepcopy(asset)
+        part['Exports'][0]['Table']['Data']=[r for r in _rows(asset) if r['Name'] in keys]
+        if _rows(part):selected[relative]=part
+    return selected
 
 
 def adopt_installed(manager,identity):
@@ -93,25 +99,17 @@ def adopt_installed(manager,identity):
             if not toc.is_file():
                 continue
             cached=manager.state/'catalog'/(stem+'.stage.json')
-            if stage_id=='sando_cl_biobio':
-                from wr_content_sando_recipe import metadata_folder,read_metadata,prepare
-                if metadata_folder(folder):
-                    _,metadata=read_metadata(folder)
-                    previous=read(cached,{})
-                    if previous.get('catalog_origin')=='reviewed-sando-recipe/1' and previous.get('version')==metadata.get('version'):
-                        manager.load_manifest(cached,identity,files_root=folder)
-                    else:prepare(manager,folder,identity,cached)
-                    continue
             if cached.is_file():
                 try:
                     manager.load_manifest(cached,identity,files_root=folder)
                     continue
-                except ValueError as error:
-                    if not str(error).startswith(('SHA256 incorrecto:', 'Archivo ausente o tamaño incorrecto:')): raise
+                except StaleFiles:
+                    pass
             if known.get('adapter')=='explicit-paths/1':
                 from wr_content_reviewed import adopt_one
                 adopt_one(manager,folder,identity,stage_id,known)
                 continue
+            known=next((r for r in releases(definition) if installed(manager,r['companion'])),definition)
             before=inventory_stamp(folder)
             if identity['schema'] not in known['compatible_schemas']:
                 raise ValueError('Chile BioBio no es compatible con esta build')
@@ -137,14 +135,7 @@ def adopt_installed(manager,identity):
             with tx.temporary_directory(manager.state,prefix='sando-') as temporary:
                 scratch=Path(temporary)
                 tables=read_menu(manager,source,scratch)
-                owned=_join_ownership(*(_ownership(tables,t) for t in known['tracks']))
-                selected={}
-                for relative,asset in tables.items():
-                    name=Path(relative).stem
-                    keys=set(owned['locations'] if name.startswith('DT_TracksLocations') else owned.get(name,[]))
-                    part=deepcopy(asset)
-                    part['Exports'][0]['Table']['Data']=[r for r in _rows(asset) if r['Name'] in keys]
-                    if _rows(part):selected[relative]=part
+                selected=owned_rows(tables,known['tracks'])
                 if set(_row_map(selected,'DT_Tracks'))!=set(known['tracks']):
                     raise ValueError('El registro no contiene las dos direcciones de Chile')
                 assets={}

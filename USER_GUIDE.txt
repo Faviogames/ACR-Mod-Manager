@@ -66,23 +66,7 @@ temp_max_age_hours and pinned_journals (inside the cleanup object).
 
 Thiérache 3.3 / 3.4: updates with the same verified package layout and registry
 can be recognized without a new manager release. Changed menus/layouts need review.
-BioBio 0.4.4 keeps its exact-release checks. Menu compatibility is not a driving test.
+BioBio 0.4.4 / 0.4.5 keeps its exact-release checks. Menu compatibility is not a driving test.
 Thiérache 3.3 / 3.4: admite actualizaciones con la misma estructura y registro
-verificados. Si cambian, requiere revisión. BioBio 0.4.4 mantiene su validación
+verificados. Si cambian, requiere revisión. BioBio 0.4.4 / 0.4.5 mantiene su validación
 específica. La compatibilidad del menú no garantiza la calidad al conducir.
-
-Sando BioBio 0.4.5
-Extract the original download. With ACR closed, click Add manually and choose
-the complete folder containing files/stage.json (files/ or files/stage/ also work).
-You do not need to run Sando's installer or supply the old SandoRegistry.
-Both directions, artwork and descriptions are registered from the current game
-originals and the reviewed author recipe/PNGs. Existing identical level files
-are not copied again. An existing generated registry is backed up and retired
-only if every row and image is equivalent; other stages/custom changes stop it.
-
-Extrae la descarga original de BioBio 0.4.5. Con ACR cerrado, pulsa Add manually
-y selecciona la carpeta completa con files/stage.json (también admite files/
-o files/stage/). No hace falta ejecutar el instalador de Sando ni tener el antiguo
-SandoRegistry. Registra ambas direcciones, imágenes y descripción; reutiliza los
-archivos del nivel si son idénticos. Los registros con otros mapas o cambios
-personalizados se conservan y detienen la operación para revisión.
