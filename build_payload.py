@@ -13,7 +13,8 @@ assert all(path.is_file() for path,_ in files)
 assert len({name.casefold() for _,name in files})==len(files)
 assert not any(name.startswith(('local/','reference/','work/','tests/','custom/')) or Path(name).suffix in ('.pak','.utoc','.ucas') or Path(name).name.startswith('tools.cp') for _,name in files)
 (ROOT/'dist').mkdir(exist_ok=True)
-with zipfile.ZipFile(ROOT/'dist/payload.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+# Stored: compress_payload.cs Brotli-compresses the whole archive with a 16 MB window (near-identical textures).
+with zipfile.ZipFile(ROOT/'dist/payload.zip','w',compression=zipfile.ZIP_STORED) as archive:
  for path,name in files:archive.write(path,name)
 with zipfile.ZipFile(ROOT/'dist/payload.zip') as archive:
  assert archive.testzip() is None

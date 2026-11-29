@@ -7,6 +7,8 @@ dotnet publish (Join-Path $managerRoot 'desktop/ContentManager.csproj') -c Relea
 if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
 & (Join-Path $managerRoot 'python/python.exe') (Join-Path $managerRoot 'build_payload.py')
 if ($LASTEXITCODE -ne 0) { throw 'Payload build failed' }
+dotnet run (Join-Path $managerRoot 'compress_payload.cs') -- (Join-Path $managerRoot 'dist/payload.zip') (Join-Path $managerRoot 'dist/payload.zip.br')
+if ($LASTEXITCODE -ne 0) { throw 'Payload compression failed' }
 dotnet publish (Join-Path $managerRoot 'installer/Installer.csproj') -c Release -r win-x64 --self-contained true "-p:Version=$appVersion" -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None --configfile (Join-Path $managerRoot 'desktop/NuGet.Config') -o (Join-Path $managerRoot 'dist/setup')
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
 $installerPath = Join-Path $managerRoot 'dist/ACR-Mod-Manager-Setup.exe'

@@ -1,3 +1,14 @@
+ACR Pak Manager 0.2.7 — smaller installer
+
+- The installer is about a third smaller (310 MB to about 206 MB): the application payload is compressed with Brotli and eight unused duplicate preview images were removed. The program, its data and its behavior are unchanged.
+- Installation needs about 420 MB of temporary disk space for a couple of seconds while the payload is unpacked.
+
+Español: el instalador pesa un tercio menos (de 310 MB a unos 206 MB). El programa y sus datos no cambian. Durante la instalación se necesitan unos 420 MB temporales de disco unos segundos.
+
+Validation: 66 Python tests (65 passed, one optional fixture skipped), 4 JavaScript tests; installer self-test (isolated extraction, idempotent install, 160 official definitions); extracted files byte-identical to 0.2.6 except the removed duplicate images.
+
+---
+
 ACR Pak Manager 0.2.6 — BioBio from Sando's own installer
 
 - Removes the direct import of the Sando download that 0.2.5 introduced. Install Chile BioBio with Sando's own installer, then click Scan with ACR closed.

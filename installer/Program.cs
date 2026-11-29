@@ -66,7 +66,10 @@ internal static class Program
         Directory.CreateDirectory(staging);
         try
         {
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip") ?? throw new IOException("Missing application payload");
+            using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip.br") ?? throw new IOException("Missing application payload");
+            using var stream = new FileStream(staging + ".zip", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 20, FileOptions.DeleteOnClose);
+            using (var brotli = new BrotliStream(resource, CompressionMode.Decompress)) brotli.CopyTo(stream);
+            stream.Position = 0;
             using var zip = new ZipArchive(stream);
             var entries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in zip.Entries)
