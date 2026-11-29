@@ -79,7 +79,30 @@
         "summary": "free download from SandoRally.com for personal play; no selling or paywalls; no changes, conversions or reuse without written permission",
         "draft": false
       },
-      "stem": "pakchunk99-ChileBioBio_P"
+      "stem": "pakchunk99-ChileBioBio_P",
+      "additional_releases": [
+        {
+          "version": "0.4.5",
+          "recipe_import": {
+            "registration": {
+              "size": 2742,
+              "sha256": "17917d4794bddb30b7644b15f10aae0d02e31654ed28b8ff7976d15186f1ee62"
+            },
+            "images": {
+              "Logo": {
+                "path": "data/ui/location_logo.png",
+                "size": 47592,
+                "sha256": "53e2d53de6781dfddda97a5e765e3458047fa013d4dcd58f33516f04b561ffa5"
+              },
+              "Background": {
+                "path": "data/ui/location_background.png",
+                "size": 88943,
+                "sha256": "80fd1f5041ad51c35dfd090b7d66067be51af512d16ddccae793e6c5e8fb722b"
+              }
+            }
+          }
+        }
+      ]
     },
     "oxmod_thierache_s1": {
       "adapter": "explicit-paths/1",

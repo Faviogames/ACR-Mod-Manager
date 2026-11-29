@@ -208,7 +208,19 @@
     "Selecciona la carpeta de Assetto Corsa Rally o su carpeta Paks": "Select the Assetto Corsa Rally folder or its Paks folder",
     "La limpieza automática conserva los últimos 3 respaldos de menú. El límite predeterminado es 512 MB; los respaldos fijados y los datos de recuperación quedan protegidos.": "Automatic cleanup keeps the latest 3 menu backups. The default budget is 512 MB; pinned backups and recovery data stay protected.",
     "Mod activo: en el juego": "Mod active: in game",
-    "Publicación externa no revisada": "Unreviewed external release"
+    "Publicación externa no revisada": "Unreviewed external release",
+    "Selecciona la carpeta del mod o la descarga completa de Sando": "Select a mod folder or the complete Sando download",
+    "Preparando BioBio desde su registro original, sin instalar el gestor de Sando…": "Preparing BioBio from its original registration without running the Sando installer…",
+    "Selecciona la carpeta completa de Sando con files/stage.json": "Select the complete Sando folder containing files/stage.json",
+    "Versión del paquete Sando sin revisar": "Unreviewed Sando package version",
+    "Versión Sando inválida": "Invalid Sando version",
+    "Metadatos Sando demasiado grandes": "Sando metadata is too large",
+    "Metadatos Sando enlazados": "Linked Sando metadata is not supported",
+    "Metadatos Sando inválidos": "Invalid Sando metadata",
+    "Sando no es compatible con esta build": "Sando is not compatible with this game build",
+    "El nivel Sando no coincide con el registro revisado": "The Sando level does not match its reviewed registration",
+    "La imagen cambió de dimensiones; necesita revisión": "The image dimensions changed and need review",
+    "El registro externo cambió; añade la carpeta completa de Sando 0.4.5": "The external registry changed; add the complete Sando 0.4.5 download folder"
   },
   "prefixes": {
     "Tablas instaladas; respaldo: ": "Tables installed; backup: ",
@@ -237,6 +249,16 @@
     "El contenedor pak cambió; necesita revisión: ": "The legacy pak container changed and needs review: ",
     "Paquete externo incompleto: ": "Incomplete external package: ",
     "Dos versiones distintas del mismo paquete: ": "Two different versions of the same package: ",
-    "Publicación externa incompleta o sin revisar: ": "Incomplete or unreviewed external release: "
+    "Publicación externa incompleta o sin revisar: ": "Incomplete or unreviewed external release: ",
+    "Archivo de Sando ausente o enlazado: ": "Missing or linked Sando file: ",
+    "Tamaño del archivo Sando incorrecto: ": "Incorrect Sando file size: ",
+    "Metadatos o imagen de Sando sin revisar: ": "Unreviewed Sando metadata or image: ",
+    "El registro Sando también contiene archivos no soportados; se conserva: ": "Sando registry includes unsupported files and is kept: ",
+    "El registro Sando contiene archivos no soportados; se conserva: ": "Sando registry includes unsupported files and is kept: ",
+    "El registro Sando contiene exports no soportados; se conserva: ": "Sando registry includes unsupported exports and is kept: ",
+    "El registro Sando contiene tablas modificadas; se conserva: ": "Sando registry includes modified tables and is kept: ",
+    "El registro Sando contiene cambios u otros tramos; se conserva: ": "Sando registry includes changes or other stages and is kept: ",
+    "El registro Sando contiene imágenes modificadas; se conserva: ": "Sando registry includes modified images and is kept: ",
+    "Falta la imagen original verificada de Sando: ": "Missing verified original Sando image: "
   }
 }

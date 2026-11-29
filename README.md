@@ -21,13 +21,21 @@ Windows x64, Microsoft Edge WebView2 Runtime and a compatible ACR installation a
 English / EspaÃ±ol are available in the app. Updates opens the official release page when a newer stable installer is available; run that installer with the app closed. User settings and manager data remain separate from application versions.
 
 
+## Sando BioBio 0.4.5
+
+Extract the original download, close ACR and use **Add manually** to select the complete folder containing `files/stage.json`. Selecting `files/` or `files/stage/` also works. No prior Sando installer run or old SandoRegistry is required. The manager reads the reviewed registration recipe and original PNGs and builds menu rows/textures from the user's current game originals. Both directions, Chile artwork and descriptions are included; unchanged level files are reused.
+
+A generated SandoRegistry is retired with backup only when every registration, original-game auxiliary table and original image matches the reviewed merge. Registries with extra stages, custom changes or different images remain untouched and block synchronization. If Sando is already installed, add its original download once to provide the verified metadata and images.
+
+Package version-only changes can be recognized when the reviewed level bytes, registration recipe and original images stay identical. Changed content or game builds still require review. This is menu compatibility, not a driving-quality guarantee.
+
 ## Reviewed external mods
 
-- **Chile BioBio 0.4.4 â€” Sando Rally:** forward and reverse managed together. First integration needs its original registry triplet installed alongside the level files.
+- **Chile BioBio 0.4.4 / 0.4.5 â€” Sando Rally:** Both directions supported. Legacy 0.4.4 uses its original registry; 0.4.5 can be imported directly from its complete download folder.
 - **ThiÃ©rache S1 3.3 / 3.4 â€” Oxmod:** First integration needs its original registry triplet installed alongside the level files.
 
 
-Thiérache updates can also be recognized locally if retoc verifies their integrity, their package paths/IDs match the reviewed layout, the small legacy .pak is unchanged, and the menu registry is identical. Cached verified registry rows/images can be reused after updating the level. Changed layouts, registries and game builds still need review; BioBio 0.4.4 retains its exact-release policy. Menu compatibility is not an in-game driving test.
+Thiérache updates can also be recognized locally if retoc verifies their integrity, their package paths/IDs match the reviewed layout, the small legacy .pak is unchanged, and the menu registry is identical. Cached verified registry rows/images can be reused after updating the level. Changed layouts, registries and game builds still need review; Legacy BioBio 0.4.4 remains supported; see the 0.4.5 recipe import above. Menu compatibility is not an in-game driving test.
 
 For manual Thiérache import, select its extracted `~mods` folder and keep `menu/S1_seule/` beside it in the original layout. Combined registries that also register unreviewed maps are not retired automatically.
 
@@ -39,7 +47,7 @@ Use **Submit a mod** in the app for the request template. Contact **faviogames**
 
 This repository contains the manager engine, web interface, native host, installer and build scripts. The curated runtime catalogue `official_database.json` and tool binaries are supplied in the installer, not committed to Git. To rebuild, copy `official_database.json`, `official_presentation.json`, `python/`, and `bin/` from an installed release next to these sources, install the .NET 10 SDK, then run `powershell -ExecutionPolicy Bypass -File build_installer.ps1`. NuGet restores WebView2 from its official feed. Do not add your game files, local profiles, backups or private caches to Git.
 
-Checks: `python/python.exe -m unittest test_content test_content_app test_manual_and_backups test_updates test_discovery_cleanup test_brand_assets test_reviewed_paths test_presentation test_external_discovery` and `node --test test_ui.cjs`. The installer also supports `--self-test <absolute-report-path>` for isolated extraction and persistence checks; this does not replace an in-game test.
+Checks: `python/python.exe -m unittest test_content test_content_app test_manual_and_backups test_updates test_discovery_cleanup test_brand_assets test_reviewed_paths test_presentation test_external_discovery test_sando_recipe` and `node --test test_ui.cjs`. The installer also supports `--self-test <absolute-report-path>` for isolated extraction and persistence checks; this does not replace an in-game test.
 
 Third-party notices are in [licenses](licenses/). Game names and trademarks belong to their respective owners. This project is independent of the game developers.
 

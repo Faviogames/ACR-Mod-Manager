@@ -31,6 +31,15 @@ def validate_reviewed(data):
         raise ValueError('Publicación externa no revisada')
     known=next((item for item in releases(definition)
                 if all(data.get(key)==item[key] for key in ('files','tracks','version','compatible_schemas','companion'))), None)
+    if data.get('catalog_origin')=='reviewed-sando-recipe/1':
+        known=None
+        import re
+        for release in releases(definition):
+            spec=release.get('recipe_import')
+            if (spec and data.get('recipe_sha256')==spec['registration']['sha256']
+                    and isinstance(data.get('version'),str) and len(data['version'])<=32 and re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',data['version'])
+                    and all(data.get(key)==release[key] for key in ('files','tracks','compatible_schemas','companion'))):
+                known=dict(release,version=data['version']);break
     if known is None and definition.get('compatible_update_layout') == data.get('compatible_update_layout') and definition.get('compatible_update_layout'):
         import re
         files=data.get('files', {})
@@ -58,11 +67,16 @@ def companion_paths(manager,records):
         present=[folder/name for folder in folders(manager) for name in expected if (folder/name).exists()]
         if any(sum((folder/name).exists() for name in expected) not in (0,len(expected)) for folder in folders(manager)):
             raise ValueError('Registro externo incompleto; no se sustituye automáticamente')
-        for path in present:
-            info=expected[path.name]
-            if path.is_symlink() or path.stat().st_size!=info['size'] or manager.hashes.file(path)!=info['sha256']:
-                raise ValueError('El registro externo cambió; hay que revisar sus tablas antes de sustituirlo')
-            result.add(path.resolve())
+        for folder in folders(manager):
+            paths=[folder/name for name in expected if (folder/name).exists()]
+            if not paths:continue
+            for path in paths:
+                if path.is_symlink():raise ValueError('Registro externo enlazado: '+str(path))
+            exact=all(path.stat().st_size==expected[path.name]['size'] and manager.hashes.file(path)==expected[path.name]['sha256'] for path in paths)
+            if not exact:
+                from wr_content_sando_recipe import validate_generated_registry
+                validate_generated_registry(manager,data,known,next(path for path in paths if path.suffix=='.utoc'))
+            result.update(path.resolve() for path in paths)
     return result
 
 
@@ -79,6 +93,15 @@ def adopt_installed(manager,identity):
             if not toc.is_file():
                 continue
             cached=manager.state/'catalog'/(stem+'.stage.json')
+            if stage_id=='sando_cl_biobio':
+                from wr_content_sando_recipe import metadata_folder,read_metadata,prepare
+                if metadata_folder(folder):
+                    _,metadata=read_metadata(folder)
+                    previous=read(cached,{})
+                    if previous.get('catalog_origin')=='reviewed-sando-recipe/1' and previous.get('version')==metadata.get('version'):
+                        manager.load_manifest(cached,identity,files_root=folder)
+                    else:prepare(manager,folder,identity,cached)
+                    continue
             if cached.is_file():
                 try:
                     manager.load_manifest(cached,identity,files_root=folder)

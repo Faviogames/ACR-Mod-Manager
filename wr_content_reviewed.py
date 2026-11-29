@@ -82,6 +82,9 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
 def prepare_incoming(manager,folder,identity,destination):
     from wr_content_sando import catalogue
     result=[]
+    from wr_content_sando_recipe import metadata_folder,prepare
+    if (folder/'pakchunk99-ChileBioBio_P.utoc').is_file() and metadata_folder(folder):
+        result.append(prepare(manager,folder,identity,destination/'pakchunk99-ChileBioBio_P.stage.json'))
     for stage_id,known in catalogue().items():
         if known.get('adapter')=='explicit-paths/1' and (folder/(known['stem']+'.utoc')).is_file():
             known=select_release(manager,folder,known)

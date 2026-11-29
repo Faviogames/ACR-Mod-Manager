@@ -172,7 +172,7 @@ internal sealed class ContentWindow : Form
             }
             string path;
             if (action == "install")
-            { using var dialog = new FolderBrowserDialog { Description = Program.T("Selecciona la carpeta con los archivos .pak, .utoc y .ucas del tramo oficial"), UseDescriptionForTitle = true }; if (dialog.ShowDialog(this) != DialogResult.OK) return; path = dialog.SelectedPath; }
+            { using var dialog = new FolderBrowserDialog { Description = Program.T("Selecciona la carpeta del mod o la descarga completa de Sando"), UseDescriptionForTitle = true }; if (dialog.ShowDialog(this) != DialogResult.OK) return; path = dialog.SelectedPath; }
             else if (action == "restore")
             { using var dialog = new OpenFileDialog { Title = Program.T("Restaurar respaldo del gestor"), InitialDirectory = Path.Combine(data, "backups"), Filter = Program.T("Diario de respaldo (journal.json)|journal.json") }; if (dialog.ShowDialog(this) != DialogResult.OK) return; path = dialog.FileName; }
             else return;

@@ -58,7 +58,9 @@ def backup_info(manager, folder, policy):
             tx.checked_target(target, manager.roots)
             if target == manager.state/'installed.json': has_installed=True
             elif target.parent == manager.mods:
-                if not re.fullmatch(r'pakchunk99-(?:WrcgTables|WrcgZZStageMenu(?:_\d+)?|SandoRegistry_2)_P\.(?:pak|utoc|ucas)', target.name): return info
+                if not re.fullmatch(r'pakchunk99-(?:WrcgTables|WrcgZZStageMenu(?:_\d+)?|SandoRegistry_2)_P\.(?:pak|utoc|ucas)', target.name):
+                    if hasattr(manager,'package_scope') and manager.package_scope.allows(target): info['reason']='level recovery'
+                    return info
             elif target.parent == manager.state/'catalog' and target.name.endswith('.stage.json'): pass
             elif hasattr(manager,'package_scope') and manager.package_scope.allows(target):
                 info['reason']='external package recovery'; return info
