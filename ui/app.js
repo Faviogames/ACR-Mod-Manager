@@ -159,6 +159,7 @@ async function boot() {
     $('update-status').textContent=t(updateText[update.status] || updateText.unreachable,{version:update.version || ''});
     $('check-updates').disabled=update.status==='checking';
     $('open-release').disabled=!['available','current'].includes(update.status);
+    $('install-update').hidden=update.status!=='available';$('install-update').disabled=state.busy;$('install-update').dataset.tag=update.version||'';
     renderList();renderDetail(); if(wasBusy && !state.busy && !state.error)toast(state.synced?t('Tu biblioteca está al día.'):state.scanned?t('Biblioteca cargada.'):t('Pulsa Escanear para revisar tus mods'));
   }
   async function action(body) {try {await api('/api/action',body);await poll();}catch(error){toast(error.message);}}
@@ -172,12 +173,13 @@ async function boot() {
   $('toggle').addEventListener('click',()=>{const row=state.stages.find(r=>r.id===selected);if(row)action({action:row.active?(row.menu_ready?'disable':'sync'):'enable',id:row.id});});
   $('install').addEventListener('click',()=>nativeAction('install'));$('restore').addEventListener('click',()=>nativeAction('restore'));
   $('settings').addEventListener('click',()=>$('settings-dialog').showModal());document.querySelector('.dialog-close').addEventListener('click',()=>$('settings-dialog').close());
-  window.chrome?.webview?.addEventListener('message',event=>{if(event.data?.error)toast(message(event.data.error));else if(event.data?.copied)toast(t('Plantilla copiada. Pégala en tu mensaje de Discord.'));else poll();});
+  window.chrome?.webview?.addEventListener('message',event=>{if(event.data?.error)toast(message(event.data.error));else if(event.data?.updating!==undefined)$('update-status').textContent=t('Descargando actualización… {percent}%',{percent:event.data.updating});else if(event.data?.copied)toast(t('Plantilla copiada. Pégala en tu mensaje de Discord.'));else poll();});
   $('records').addEventListener('click',()=>nativeAction('records'));
   $('updates').addEventListener('click',()=>{$('updates-dialog').showModal();checkUpdates();});
   async function checkUpdates(){try{await api('/api/updates',{});await poll();}catch(error){toast(message(error.message));}}
   $('check-updates').addEventListener('click',checkUpdates);
   $('open-release').addEventListener('click',()=>nativeAction('release'));
+  $('install-update').addEventListener('click',()=>{if(window.chrome?.webview){$('install-update').disabled=true;window.chrome.webview.postMessage({action:'update',tag:$('install-update').dataset.tag});}else toast(t('Esta acción está disponible en la ventana del gestor.'));});
   $('mod-support').addEventListener('click',()=>$('mod-support-dialog').showModal());
   $('open-contact').addEventListener('click',()=>nativeAction('contact'));
   $('copy-support').addEventListener('click',()=>{

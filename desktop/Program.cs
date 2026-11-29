@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -162,6 +163,7 @@ internal sealed class ContentWindow : Form
                 Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
                 return;
             }
+            if (action == "update") { await UpdateApp(document.RootElement.GetProperty("tag").GetString() ?? ""); return; }
             if (action == "copy-support")
             {
                 var text = document.RootElement.GetProperty("text").GetString() ?? "";
@@ -179,8 +181,47 @@ internal sealed class ContentWindow : Form
             using var response = await Post("/api/action", new { action, path });
             browser.CoreWebView2.PostWebMessageAsJson(await response.Content.ReadAsStringAsync());
         }
-        catch (Exception error) when (error is IOException or HttpRequestException or JsonException or KeyNotFoundException or ExternalException or System.ComponentModel.Win32Exception)
+        catch (Exception error) when (error is IOException or HttpRequestException or JsonException or KeyNotFoundException or ExternalException or System.ComponentModel.Win32Exception or OperationCanceledException or UnauthorizedAccessException)
         { browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { error = error.Message })); }
+    }
+
+    // Downloads the release installer, checks it against the release's SHA256SUMS.txt and hands over to it (it waits for this process to exit).
+    private async Task UpdateApp(string tag)
+    {
+        const string name = "ACR-Mod-Manager-Setup.exe";
+        if (!Regex.IsMatch(tag, @"^v\d+\.\d+\.\d+$") || Version.Parse(tag[1..]) <= Version.Parse(Application.ProductVersion.Split('+')[0]))
+            throw new IOException("No newer release to install");
+        var baseUrl = "https://github.com/Faviogames/ACR-Mod-Manager/releases/download/" + tag + "/";
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ACR-Mod-Manager");
+        var expected = (await http.GetStringAsync(baseUrl + "SHA256SUMS.txt")).Split((char)10).Select(line => line.Trim().Split("  "))
+            .Where(parts => parts.Length == 2 && parts[1] == name).Select(parts => parts[0]).FirstOrDefault();
+        if (expected is null || !Regex.IsMatch(expected, "^[0-9a-f]{64}$")) throw new IOException("The release has no valid checksum");
+        var folder = Path.Combine(Path.GetTempPath(), "ACR-Mod-Manager-update-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, name);
+        try
+        {
+            using (var response = await http.GetAsync(baseUrl + name, HttpCompletionOption.ResponseHeadersRead))
+            {
+                response.EnsureSuccessStatusCode();
+                var total = response.Content.Headers.ContentLength ?? 0;
+                await using var input = await response.Content.ReadAsStreamAsync();
+                await using var output = File.Create(file);
+                var buffer = new byte[1 << 20]; long done = 0; var last = -1; int read;
+                while ((read = await input.ReadAsync(buffer)) > 0)
+                {
+                    await output.WriteAsync(buffer.AsMemory(0, read)); done += read;
+                    var percent = total > 0 ? (int)(done * 100 / total) : 0;
+                    if (percent != last) { last = percent; browser.CoreWebView2.PostWebMessageAsJson("{\"updating\":" + percent + "}"); }
+                }
+            }
+            await using (var stream = File.OpenRead(file))
+                if (Convert.ToHexString(await SHA256.HashDataAsync(stream)).ToLowerInvariant() != expected) throw new IOException("The downloaded installer does not match its checksum; update cancelled");
+        }
+        catch { try { Directory.Delete(folder, true); } catch (IOException) { } throw; }
+        Process.Start(new ProcessStartInfo(file, "--replace " + Environment.ProcessId) { UseShellExecute = false });
+        Close();
     }
 
     private async void OnClosing(object? sender, FormClosingEventArgs e)

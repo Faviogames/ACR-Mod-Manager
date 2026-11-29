@@ -1,3 +1,14 @@
+ACR Pak Manager 0.2.9 — update from inside the app
+
+- Updates > Update now downloads the latest installer from the official release, verifies its SHA256 against the release's SHA256SUMS.txt, closes the manager and installs the new version. Your mods, backups and settings are kept. "View on GitHub" is still available.
+- The button works from this version onward (older versions cannot update themselves). Windows may show its unsigned-installer warning.
+
+Español: Updates > Update now descarga el último instalador de la release oficial, verifica su SHA256 y cierra el gestor para instalar la nueva versión, conservando tus mods, respaldos y ajustes. Funciona a partir de esta versión.
+
+Validation: 68 Python tests (67 passed, one optional fixture skipped), 4 JavaScript tests; installer self-test. The in-app download path is checked against a real release before the next one.
+
+---
+
 ACR Pak Manager 0.2.8 — BioBio works with any registry Sando's installer writes
 
 - Sando's installer writes a slightly different menu registry on every installation, so earlier versions rejected it unless its hash was already known. The manager now checks the registry's content instead: the mod's own rows are taken from it and every other row must match your game's original tables. A registry with foreign data is left untouched.
