@@ -1,6 +1,7 @@
 import wr_content_transaction as tx
 """Reviewed, exact-release adapter. Uses the user's own installed registry only."""
 from pathlib import Path
+import re
 from copy import deepcopy
 import base64
 import hashlib
@@ -29,26 +30,32 @@ def validate_reviewed(data):
     definition=catalogue().get(data.get('id'))
     if not definition:
         raise ValueError('Publicación externa no revisada')
-    known=next((item for item in releases(definition)
-                if all(data.get(key)==item[key] for key in ('files','tracks','version','compatible_schemas','companion'))), None)
+    by_content=definition.get('companion_by_content')
+    # A registry generated per installation (Sando) is judged by its content at adoption, so its hashes are the manifest's own.
+    keys=('files','tracks','version','compatible_schemas')+(() if by_content else ('companion',))
+    known=next((item for item in releases(definition) if all(data.get(key)==item[key] for key in keys)), None)
+    if known is not None and by_content:
+        companion=data.get('companion')
+        if not (isinstance(companion,dict) and set(companion)==set(known['companion'])
+                and all(type(i.get('size')) is int and i['size']>0 and re.fullmatch('[a-f0-9]{64}',i.get('sha256','')) for i in companion.values())):
+            known=None
     if known is None and definition.get('compatible_update_layout') == data.get('compatible_update_layout') and definition.get('compatible_update_layout'):
-        import re
         files=data.get('files', {})
         if (all(data.get(key)==definition[key] for key in ('tracks','compatible_schemas','companion'))
                 and set(files)==set(definition['files']) and all(files[name]==info for name,info in definition['files'].items() if name.endswith('.pak')) and str(data.get('version','')).startswith('compatible-')
                 and all(type(info.get('size')) is int and info['size']>0 and re.fullmatch('[a-f0-9]{64}',info.get('sha256','')) for info in files.values())):
             known=dict(definition,files=files,version=data['version'])
     if known is None:
-        raise ValueError('Publicación externa no revisada; se necesita actualizar su compatibilidad')
+        # A manifest written by an older app (e.g. 0.2.5) is stale, not corrupt: it is rebuilt from the installed registry.
+        raise StaleFiles('Publicación externa no revisada; se necesita actualizar su compatibilidad')
     if data.get('track')!=known['tracks'][0]:
         raise ValueError('Tramo principal externo no válido')
     return known
 
 
-def installed(manager,option):
+def registry_paths(manager,names):
     from wr_content_discovery import folders
-    return any((f/n).is_file() and (f/n).stat().st_size==i['size'] and manager.hashes.file(f/n)==i['sha256']
-               for f in folders(manager) for n,i in option.items() if n.endswith('.utoc'))
+    return [folder/name for folder in folders(manager) for name in names if (folder/name).is_file()]
 
 
 def companion_paths(manager,records):
@@ -60,8 +67,7 @@ def companion_paths(manager,records):
             continue
         known=validate_reviewed(data)
         from wr_content_discovery import folders
-        # Several reviewed registry builds exist (0.4.4, 0.4.5); the installed one must match one exactly.
-        expected=next((r['companion'] for r in releases(catalogue()[data['id']]) if installed(manager,r['companion'])),known['companion'])
+        expected=data['companion'] if catalogue()[data['id']].get('companion_by_content') else known['companion']
         present=[folder/name for folder in folders(manager) for name in expected if (folder/name).exists()]
         if any(sum((folder/name).exists() for name in expected) not in (0,len(expected)) for folder in folders(manager)):
             raise ValueError('Registro externo incompleto; no se sustituye automáticamente')
@@ -70,6 +76,28 @@ def companion_paths(manager,records):
             if path.is_symlink() or path.stat().st_size!=info['size'] or manager.hashes.file(path)!=info['sha256']:
                 raise ValueError('El registro externo cambió; hay que revisar sus tablas antes de sustituirlo')
             result.add(path.resolve())
+    return result
+
+
+def registry_info(manager,folder,names):
+    return {n:dict(size=(folder/n).stat().st_size,sha256=manager.hashes.file(folder/n)) for n in names}
+
+
+def installed_registry(manager,known):
+    """Size and hash of the registry triplet really installed (the reviewed names if none is)."""
+    for toc in registry_paths(manager,[n for n in known['companion'] if n.endswith('.utoc')]):
+        if all((toc.parent/n).is_file() for n in known['companion']):
+            return registry_info(manager,toc.parent,known['companion'])
+    return known['companion']
+
+
+def foreign_rows(tables,selected,stock):
+    """Rows of a registry that are neither the mod's own nor identical to the game's original."""
+    result=[]
+    for relative,asset in tables.items():
+        mine={r['Name'] for r in _rows(selected[relative])} if relative in selected else set()
+        original={r['Name']:r for r in _rows(stock[relative])} if relative in stock else {}
+        result+=[Path(relative).stem+'/'+r['Name'] for r in _rows(asset) if r['Name'] not in mine and original.get(r['Name'])!=r]
     return result
 
 
@@ -102,14 +130,16 @@ def adopt_installed(manager,identity):
             if cached.is_file():
                 try:
                     manager.load_manifest(cached,identity,files_root=folder)
-                    continue
+                    saved=read(cached,{}).get('companion',{})
+                    # Sando writes a different registry on each installation: a changed one is judged again, by content.
+                    if not definition.get('companion_by_content') or all(manager.hashes.file(p)==saved.get(p.name,{}).get('sha256') for p in registry_paths(manager,saved)):
+                        continue
                 except StaleFiles:
                     pass
             if known.get('adapter')=='explicit-paths/1':
                 from wr_content_reviewed import adopt_one
                 adopt_one(manager,folder,identity,stage_id,known)
                 continue
-            known=next((r for r in releases(definition) if installed(manager,r['companion'])),definition)
             before=inventory_stamp(folder)
             if identity['schema'] not in known['compatible_schemas']:
                 raise ValueError('Chile BioBio no es compatible con esta build')
@@ -123,7 +153,7 @@ def adopt_installed(manager,identity):
             data=dict(schema='stage-content/1',producer='SandoRallyReviewed',id=stage_id,
                       track=known['tracks'][0],tracks=known['tracks'],version=known['version'],
                       files=known['files'],compatible_schemas=known['compatible_schemas'],
-                      built_with='ACR 26756580',companion=known['companion'],penalty_seconds=None,
+                      built_with='ACR 26756580',companion=installed_registry(manager,known),penalty_seconds=None,
                       display_name='Chile BioBio + Reverse',author='Sando Rally',
                       compatibility_scope='menu',catalog_origin='reviewed-sando-local/1',
                       credits=known['credits'],licence=known['licence'])
@@ -136,6 +166,9 @@ def adopt_installed(manager,identity):
                 scratch=Path(temporary)
                 tables=read_menu(manager,source,scratch)
                 selected=owned_rows(tables,known['tracks'])
+                foreign=foreign_rows(tables,selected,manager.tools.extract_stock(scratch/'stock',scratch)[0])
+                if foreign:
+                    raise ValueError('El registro de Sando trae datos que no son de BioBio ('+', '.join(foreign[:3])+'); no se sustituye')
                 if set(_row_map(selected,'DT_Tracks'))!=set(known['tracks']):
                     raise ValueError('El registro no contiene las dos direcciones de Chile')
                 assets={}

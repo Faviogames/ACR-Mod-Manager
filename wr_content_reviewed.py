@@ -44,7 +44,9 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
     source=next((p for p in candidates if all((p/name).is_file() for name in known['companion'])),None)
     if source is None:
         raise ValueError('Primera integración: falta el registro original de '+known['display_name'])
-    check_files(manager,source,known['companion'])
+    from wr_content_sando import registry_info, foreign_rows
+    by_content=known.get('companion_by_content')
+    if not by_content: check_files(manager,source,known['companion'])
     stamp=(inventory_stamp(folder),inventory_stamp(source))
     toc=source/next(n for n in known['companion'] if n.endswith('.utoc'))
     manager.log('Integrando '+known['display_name']+' desde sus archivos originales…')
@@ -58,6 +60,9 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
             part['Exports'][0]['Table']['Data']=[r for r in _rows(asset) if r['Name'] in keys]
             if set(r['Name'] for r in _rows(part))!=keys:raise ValueError('Faltan filas revisadas en '+relative)
             if keys:selected[relative]=part
+        if by_content:
+            foreign=foreign_rows(tables,selected,manager.tools.extract_stock(scratch/'stock',scratch)[0])
+            if foreign: raise ValueError('El registro de '+known['display_name']+' trae datos ajenos al mod ('+', '.join(foreign[:3])+'); no se sustituye')
         assets={}
         for package in known['ui_packages']:
             paths=[p for p in (scratch/Path(package).parent).glob(Path(package).name+'.*') if p.suffix in ('.uasset','.uexp','.ubulk','.uptnl')]
@@ -67,7 +72,7 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
                 assets[path.relative_to(scratch).as_posix()]=dict(size=len(raw),sha256=hashlib.sha256(raw).hexdigest(),data=base64.b64encode(raw).decode())
         data=dict(schema='stage-content/1',producer='SandoRallyReviewed',id=stage_id,
                   track=known['tracks'][0],tracks=known['tracks'],version=known['version'],files=known['files'],
-                  compatible_schemas=known['compatible_schemas'],companion=known['companion'],
+                  compatible_schemas=known['compatible_schemas'],companion=registry_info(manager,source,known['companion']) if by_content else known['companion'],
                   built_with='ACR 26756580',penalty_seconds=None,display_name=known['display_name'],
                   author=known['author'],compatibility_scope='menu',catalog_origin='reviewed-external-local/1',
                   credits=known['credits'],licence=known['licence'],tables=selected,assets=assets)
@@ -140,7 +145,11 @@ def update_cached(manager, folder, identity, known, cached):
     previous = read(cached, None)
     if previous is None: return False
     old = validate_reviewed(previous)
-    if previous['companion'] != known['companion'] or old.get('rows') != known.get('rows') or old.get('level_paths') != known.get('level_paths'):
+    if known.get('companion_by_content'):
+        from wr_content_sando import registry_paths
+        if any(manager.hashes.file(p)!=previous['companion'][p.name]['sha256'] for p in registry_paths(manager,previous['companion'])): return False
+    elif previous['companion'] != known['companion']: return False
+    if old.get('rows') != known.get('rows') or old.get('level_paths') != known.get('level_paths'):
         return False
     check_files(manager, folder, known['files'])
     verify_layout(manager, folder, known)

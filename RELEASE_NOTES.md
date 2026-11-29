@@ -1,3 +1,15 @@
+ACR Pak Manager 0.2.8 — BioBio works with any registry Sando's installer writes
+
+- Sando's installer writes a slightly different menu registry on every installation, so earlier versions rejected it unless its hash was already known. The manager now checks the registry's content instead: the mod's own rows are taken from it and every other row must match your game's original tables. A registry with foreign data is left untouched.
+- If you reinstall the mod and its registry changes, the manager integrates it again automatically. Menus created by 0.2.5 are rebuilt from the installed registry.
+- The same check is available to any reviewed external mod whose installer generates its own registry.
+
+Español: el instalador de Sando genera un registro de menú distinto en cada instalación, y las versiones anteriores lo rechazaban si su hash no era conocido. Ahora se comprueba su contenido: se toman las filas del mod y todas las demás deben coincidir con las tablas originales de tu juego. Si reinstalas el mod, el gestor lo integra de nuevo solo. Instala esta versión con el gestor cerrado y pulsa Scan con ACR cerrado.
+
+Validation: 68 Python tests (67 passed, one optional fixture skipped), 4 JavaScript tests; isolated clean profile with the registry produced by a real Sando 0.4.5 installation: first integration, repeat sync without changes, rollback, and re-integration over an older manifest. No in-game driving test is claimed.
+
+---
+
 ACR Pak Manager 0.2.7 — smaller installer
 
 - The installer is about a third smaller (310 MB to about 206 MB): the application payload is compressed with Brotli and eight unused duplicate preview images were removed. The program, its data and its behavior are unchanged.

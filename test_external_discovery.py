@@ -85,15 +85,33 @@ class DiscoveryTests(unittest.TestCase):
             adopt_installed(self.manager,{'schema':'fixture'})
             load.assert_called_once_with(cached,{'schema':'fixture'},files_root=self.paks)
             self.assertEqual(len(companion_paths(self.manager,[dict(data=data)])),3)
-            # A later reviewed registry build (e.g. Sando 0.4.5) is accepted too.
+            # Sando writes a different registry per installation: judged by content once, then its own hashes are the manifest's.
+            known['companion_by_content']=True
             new=dict((n,dict(size=10,sha256=hashlib.sha256(b'registry-2').hexdigest())) for n in known['companion'])
-            known['additional_releases']=[dict(companion=new)]
             for n in new:(self.paks/n).write_bytes(b'registry-2')
-            self.assertEqual(len(companion_paths(self.manager,[dict(data=data)])),3)
+            self.assertEqual(len(companion_paths(self.manager,[dict(data=dict(data,companion=new))])),3)
+            with self.assertRaises(ValueError):companion_paths(self.manager,[dict(data=dict(data,companion=dict(new,**{'pakchunk99-SandoRegistry_2_P.pak':dict(size=10,sha256='0'*64)})))])
+            known.pop('companion_by_content')
             for n in known['companion']:(self.paks/n).write_bytes(b'registry')
             (self.paks/'pakchunk99-SandoRegistry_2_P.utoc').write_bytes(b'changed registry')
             with self.assertRaises(ValueError):companion_paths(self.manager,[dict(data=data)])
         self.assertEqual(self.native.read_bytes(),b'GAME ORIGINAL')
+
+    def test_manifest_from_retired_release_is_stale_not_fatal(self):
+        from wr_content import StaleFiles
+        from wr_content_sando import validate_reviewed
+        known=dict(files={},tracks=['T'],version='0.4.5',compatible_schemas=['s'],companion={'a':1})
+        old=dict(known,id='sando_cl_biobio',track='T',companion={'old':1},catalog_origin='reviewed-sando-recipe/1')
+        with patch('wr_content_sando.catalogue',return_value={'sando_cl_biobio':known}):
+            with self.assertRaises(StaleFiles):validate_reviewed(old)
+
+    def test_registry_rows_must_be_the_mods_or_the_games_originals(self):
+        from wr_content_sando import foreign_rows
+        table=lambda *rows:dict(Exports=[dict(Table=dict(Data=[dict(Name=n,Value=v) for n,v in rows]))])
+        rel='TrackSelection/DT_Tracks.uasset'
+        stock={rel:table(('Native',[1]))}
+        self.assertEqual(foreign_rows({rel:table(('Native',[1]),('Mine',[]))},{rel:table(('Mine',[]))},stock),[])
+        self.assertEqual(foreign_rows({rel:table(('Native',[2]),('Other',[]))},{},stock),['DT_Tracks/Native','DT_Tracks/Other'])
 
     def test_full_registry_keeps_only_the_mod_rows(self):
         from wr_content_sando import owned_rows
