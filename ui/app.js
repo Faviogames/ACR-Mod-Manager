@@ -140,7 +140,7 @@ async function boot() {
     document.body.classList.toggle('working',state.busy);
     $('sync-title').textContent=state.busy?message(state.message):state.error?t('El menú necesita atención'):!state.scanned?t('Pulsa Escanear para revisar tus mods'):pending?t('Hay mods no soportados'):state.synced?t('MODS FUNCIONANDO'):t('Biblioteca cargada');
     $('sync-description').textContent=state.busy?t('Espera a que termine antes de cerrar el gestor.'):t('{ready} en el juego · {count} en mods · {status}',{ready:state.menu_ready_count || 0,count,status:state.synced?t('Sin cambios pendientes.'):t('Pendientes de sincronizar.')});
-    if(!state.scanned && !state.busy)$('sync-description').textContent=t('Escaneo manual: pulsa Escanear cuando añadas o cambies un mod.');
+    if(!state.scanned && !state.busy)$('sync-description').textContent=state.scan_note?t(state.scan_note,state.scan_counts||{}):t('Escaneo manual: pulsa Escanear cuando añadas o cambies un mod.');
     if(pending && !state.busy)$('sync-description').textContent=t('{pending} paquetes requieren revisión; consulta su ficha. Se conserva el menú anterior.',{pending});
     $('sync-title').closest('.sync-panel').querySelector('.sync-icon use').setAttribute('href',state.busy?'#i-refresh':'#i-check');
     $('error').hidden=!state.error;$('error').textContent=message(state.error);
@@ -148,7 +148,7 @@ async function boot() {
     if(progress) {const percent=Math.min(100,progress.done/Math.max(progress.total,1)*100);$('progress').value=percent;$('progress-name').textContent=progress.name;$('progress-text').textContent=`${size(progress.done)} / ${size(progress.total)} · ${Math.round(percent)} %`;}
     else {$('progress').removeAttribute('value');$('progress-name').textContent=message(state.message);$('progress-text').textContent='';}
     $('log').textContent=state.logs.map(message).join('\n');$('activity-summary').textContent=state.error?t('Revisar detalles'):state.busy?t('Operación en curso'):t('Todo bajo control');
-    $('game-path').textContent=state.game || t('Detectando…');$('mods-path').textContent=state.mods || t('Detectando…');$('backups-path').textContent=state.backups || t('Detectando…');
+    $('game-path').textContent=state.game || t('Detectando…');$('mods-path').textContent=state.mods || t('Detectando…');$('backups-path').textContent=state.backups?state.backups+(state.backups_size!==undefined?' · '+size(state.backups_size):''):t('Detectando…');
     const update=state.updates || {status:'idle'};
     $('updates').classList.toggle('update-available',update.status==='available');
     $('update-badge').hidden=update.status!=='available';

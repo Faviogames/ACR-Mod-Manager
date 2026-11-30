@@ -48,6 +48,7 @@ def backup_info(manager, folder, policy):
         if folder.name in policy['pinned_journals'] or journal.get('pinned') or (folder/'KEEP').exists():
             info['reason'] = 'pinned'; return info
         if journal.get('owner') not in (None, OWNER): return info
+        info.update(applied=True, modified=(folder/'journal.json').stat().st_mtime_ns)
         rows = journal.get('files')
         if not isinstance(rows, list) or not rows: return info
         expected = {folder/'journal.json'}
@@ -58,11 +59,13 @@ def backup_info(manager, folder, policy):
             tx.checked_target(target, manager.roots)
             if target == manager.state/'installed.json': has_installed=True
             elif target.parent == manager.mods:
-                if not re.fullmatch(r'pakchunk99-(?:WrcgTables|WrcgZZStageMenu(?:_\d+)?|SandoRegistry_2)_P\.(?:pak|utoc|ucas)', target.name): return info
+                if not re.fullmatch(r'pakchunk99-(?:WrcgTables|WrcgZZStageMenu(?:_\d+)?|SandoRegistry_2)_P\.(?:pak|utoc|ucas)', target.name):
+                    info['reason']='kept'; return info  # other files: kept, but it does not stop the other backups from being cleaned
             elif target.parent == manager.state/'catalog' and target.name.endswith('.stage.json'): pass
             elif hasattr(manager,'package_scope') and manager.package_scope.allows(target):
                 info['reason']='external package recovery'; return info
-            else: return info
+            else:
+                info['reason']='kept'; return info
             for key in ('before', 'after'):
                 if row.get(key) is not None and not re.fullmatch('[a-f0-9]{64}', row[key]): return info
             if row.get('before'):
@@ -72,10 +75,33 @@ def backup_info(manager, folder, policy):
                 if tx.sha(before) != row['before']: return info
                 expected.add(before)
         if not has_installed or set(files) != expected: return info
-        info.update(eligible=True, reason='menu backup', rows=rows, stamp={str(p):[p.stat().st_size,p.stat().st_mtime_ns,p.stat().st_ino] for p in files},
-                    modified=(folder/'journal.json').stat().st_mtime_ns)
+        info.update(eligible=True, reason='menu backup', rows=rows, stamp={str(p):[p.stat().st_size,p.stat().st_mtime_ns,p.stat().st_ino] for p in files})
     except (OSError, ValueError, KeyError, TypeError): pass
     return info
+
+
+def prune_other(manager, info, report, dry_run, running):
+    """Drop an old finished backup of other files; a level snapshot goes only if the live file still shares its data."""
+    path = Path(info['path'])
+    try:
+        journal = read(path/'journal.json')
+        snapshots = []
+        for i, row in enumerate(journal.get('files', [])):
+            if row.get('volume_snapshot'):
+                copy = tx.backup_path(path/'journal.json', i, row, getattr(manager,'snapshots',None))
+                if copy.exists() and copy.stat().st_nlink <= 1:
+                    report['warnings'].append('Level backup is the only copy; kept '+path.name); return
+        folders = [path]
+        snap = Path(manager.snapshots)/path.name if getattr(manager,'snapshots',None) else None
+        if snap and snap.is_dir(): folders.append(snap)
+        size = sum(f.stat().st_size for folder in folders for f in tree(folder, folder.parent))
+        if running(): report['deferred']='game opened'; return
+        report['planned'].append(str(path))
+        if dry_run: return
+        for folder in folders: shutil.rmtree(folder)
+        report['removed_backups'] += 1; report['removed_logical_bytes'] += size
+    except (OSError, ValueError, KeyError, TypeError):
+        report['warnings'].append('Backup kept: '+path.name)
 
 
 def cleanup_locked(manager, *, dry_run=False, running=tx.game_running, now=None):
@@ -97,9 +123,13 @@ def cleanup_locked(manager, *, dry_run=False, running=tx.game_running, now=None)
         report['warnings'].append('Unrecognized, corrupt or pending backup; recovery data retained')
         report['deferred']='unrecognized or pending recovery'; return report
     eligible = sorted((b for b in backups if b['eligible']), key=lambda b:b['modified'], reverse=True)
-    protected = eligible[:policy['keep_backups']]
-    report['protected'] = [b['path'] for b in protected] + [b['path'] for b in backups if not b['eligible']]
-    candidates = eligible[policy['keep_backups']:]
+    applied = sorted((b for b in backups if b.get('applied') and b['reason']!='pinned'), key=lambda b:b['modified'], reverse=True)
+    recent = {b['path'] for b in applied[:policy['keep_backups']]}
+    protected = [b for b in eligible if b['path'] in recent]
+    report['protected'] = [b['path'] for b in backups if b['path'] in recent or not b.get('applied') or b['reason']=='pinned']
+    candidates = [b for b in eligible if b['path'] not in recent]
+    for info in reversed([b for b in applied if not b['eligible'] and b['path'] not in recent]):
+        prune_other(manager, info, report, dry_run, running)
     for info in reversed(candidates):
         path = Path(info['path'])
         if running(): report['deferred']='game opened'; break

@@ -44,3 +44,15 @@ class ReviewedPathsTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class UpdatedReleaseTests(unittest.TestCase):
+    def test_leustu_update_is_accepted_by_content_but_not_if_tracks_change(self):
+        known=catalogue()['sando_fi_leustu']
+        files={n:dict(size=i['size']+1,sha256='a'*64) for n,i in known['files'].items()}
+        companion={n:dict(size=5,sha256='b'*64) for n in known['companion']}
+        data=dict(id='sando_fi_leustu',producer='SandoRallyReviewed',track='SandoFinLeu',tracks=known['tracks'],version='compatible-aaaaaaaaaaaa',
+                  files=files,compatible_schemas=known['compatible_schemas'],companion=companion)
+        self.assertEqual(validate_reviewed(data)['version'],'compatible-aaaaaaaaaaaa')
+        with self.assertRaises(Exception):validate_reviewed(dict(data,tracks=['Other'],track='Other'))
+        with self.assertRaises(Exception):validate_reviewed(dict(data,compatible_schemas=['acr-1']))

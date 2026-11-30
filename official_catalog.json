@@ -573,7 +573,9 @@
       "name": "Arvaja",
       "country": "Finland",
       "level": "/Game/Levels/WrcgFiSS3",
-      "variant": "WrcgFiSS3Full"
+      "variant": "WrcgFiSS3Full",
+      "preview": "art/1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448.png",
+      "preview_sha256": "1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448"
     },
     "WrcgFiSS3R": {
       "id": "favio_fi_ss3r",
@@ -581,7 +583,9 @@
       "name": "Arvaja reverse",
       "country": "Finland",
       "level": "/Game/Levels/WrcgFiSS3R",
-      "variant": "WrcgFiSS3RFull"
+      "variant": "WrcgFiSS3RFull",
+      "preview": "art/1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448.png",
+      "preview_sha256": "1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448"
     },
     "WrcgFiSS4": {
       "id": "favio_fi_ss4",
@@ -589,7 +593,9 @@
       "name": "Pihlajakoski",
       "country": "Finland",
       "level": "/Game/Levels/WrcgFiSS4",
-      "variant": "WrcgFiSS4Full"
+      "variant": "WrcgFiSS4Full",
+      "preview": "art/0096885eac14b23c62ea77e418b8de701be7b7738489b8d69db34d822aab7e60.png",
+      "preview_sha256": "0096885eac14b23c62ea77e418b8de701be7b7738489b8d69db34d822aab7e60"
     },
     "WrcgFiSS4R": {
       "id": "favio_fi_ss4r",
@@ -597,7 +603,9 @@
       "name": "Pihlajakoski reverse",
       "country": "Finland",
       "level": "/Game/Levels/WrcgFiSS4R",
-      "variant": "WrcgFiSS4RFull"
+      "variant": "WrcgFiSS4RFull",
+      "preview": "art/0096885eac14b23c62ea77e418b8de701be7b7738489b8d69db34d822aab7e60.png",
+      "preview_sha256": "0096885eac14b23c62ea77e418b8de701be7b7738489b8d69db34d822aab7e60"
     },
     "WrcgFiES2": {
       "id": "favio_fi_es2",
@@ -605,7 +613,9 @@
       "name": "Laukaa",
       "country": "Finland",
       "level": "/Game/Levels/WrcgFiES2",
-      "variant": "WrcgFiES2Full"
+      "variant": "WrcgFiES2Full",
+      "preview": "art/1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448.png",
+      "preview_sha256": "1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448"
     },
     "WrcgFiES2R": {
       "id": "favio_fi_es2r",
@@ -613,7 +623,9 @@
       "name": "Laukaa reverse",
       "country": "Finland",
       "level": "/Game/Levels/WrcgFiES2R",
-      "variant": "WrcgFiES2RFull"
+      "variant": "WrcgFiES2RFull",
+      "preview": "art/1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448.png",
+      "preview_sha256": "1eab399dc00ee7b3a6e05e5d83b7bb4ec79bfe219a5e958b81b7f39aee8d2448"
     },
     "WrcgFiHarju": {
       "id": "favio_harju",

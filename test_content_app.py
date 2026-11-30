@@ -98,4 +98,30 @@ class AppTests(unittest.TestCase):
         finally: server.shutdown();server.server_close();thread.join()
 
 
+class LastScanTests(unittest.TestCase):
+    def setup(self,temp):
+        root=Path(temp);paks=root/'Paks';mods=paks/'~mods';state=root/'state'
+        mods.mkdir(parents=True);state.mkdir()
+        (mods/'a.utoc').write_bytes(b'x')
+        config=root/'manager.json';config.write_text(json.dumps(dict(game_paks=str(paks),mods=str(mods),state=str(state),disabled=str(root/'off'))))
+        return Engine(config),state,mods
+
+    def test_reopening_keeps_the_last_scan_until_a_file_changes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            engine,state,mods=self.setup(temp)
+            engine.value.update(stages=[dict(id='a')],menu_ready_count=1,synced=True,scanned=True);engine.remember_scan()
+            engine.load_saved_library()
+            self.assertTrue(engine.state()['scanned']);self.assertEqual(engine.state()['stages'],[dict(id='a')])
+            (mods/'a.utoc').write_bytes(b'xy');(mods/'b.utoc').write_bytes(b'z')
+            engine.load_saved_library()
+            value=engine.state();self.assertFalse(value['scanned']);self.assertEqual(value['scan_counts'],dict(added=1,removed=0,modified=1))
+
+    def test_a_new_app_version_asks_for_one_scan(self):
+        with tempfile.TemporaryDirectory() as temp:
+            engine,state,mods=self.setup(temp)
+            engine.remember_scan();saved=json.loads((state/'last-scan.json').read_text());saved['version']='0.0.0'
+            (state/'last-scan.json').write_text(json.dumps(saved));engine.load_saved_library()
+            self.assertFalse(engine.state()['scanned']);self.assertIn('Nueva versión',engine.state()['scan_note'])
+
+
 if __name__=='__main__': unittest.main()

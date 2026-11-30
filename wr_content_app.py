@@ -9,7 +9,7 @@ from pathlib import Path
 import threading
 from urllib.parse import urlsplit, parse_qs
 
-from wr_content import Manager, read, preview_bytes, is_menu, EXTS
+from wr_content import Manager, read, preview_bytes, is_menu, EXTS, inventory_stamp, digest
 import wr_content_transaction as tx
 from wr_menu_tables import _row_map, _field
 
@@ -47,6 +47,34 @@ def unregistered_packages(folder, active, registered=None):
                  version='Sin registrar', build='Sin verificar', author='Sin identificar', has_preview=False)
             for stem, files in sorted(groups.items())]
 
+
+
+def fingerprint(config):
+    """Size and date of every pak, toc, ucas and catalog file the last scan depended on."""
+    state=Path(config['state']);mods=Path(config['mods'])
+    stamp={}
+    for folder in (Path(config['game_paks']),mods,Path(config.get('disabled',mods.parent.parent/'StageContentDisabled')),state/'catalog'):
+        if folder.is_dir():stamp.update(inventory_stamp(folder))
+    return stamp
+
+def backup_bytes(config):
+    """Disk space only the manager's backups hold: a copy that shares its data with a live file costs nothing."""
+    mods=Path(config['mods']);state=Path(config['state'])
+    profile=mods.parent.parent if mods.name.lower()=='~mods' else mods.parent
+    total=0
+    for root in (state/'backups',profile/'StageContentManagerBackups'/digest(str(mods).casefold())[:24]):
+        for current,_,names in os.walk(root):
+            for name in names:
+                try:
+                    info=(Path(current)/name).stat()
+                    if info.st_nlink<=1:total+=info.st_size
+                except OSError:pass
+    return total
+
+
+def differences(old,new):
+    """(added, removed, modified) file counts between two fingerprints."""
+    return (len(new.keys()-old.keys()),len(old.keys()-new.keys()),sum(1 for k in old.keys()&new.keys() if old[k]!=new[k]))
 
 class Engine:
     def __init__(self, config_path):
@@ -145,8 +173,15 @@ class Engine:
         with self.lock:
             self.previews = previews
         self.update(stages=sorted(rows, key=lambda r: r['name'].casefold()), game=str(manager.tools.stock),
-                    mods=str(manager.mods), backups=str(manager.state/'backups'),
+                    mods=str(manager.mods), backups=str(manager.state/'backups'), backups_size=backup_bytes(manager.config),
                     library_issue=adoption_error, menu_ready_count=sum(r.get('menu_ready',False) for r in rows))
+
+    def remember_scan(self):
+        config=read(self.config_path)
+        with self.lock:
+            if self.value['error'] or self.value.get('library_issue'):return
+            saved=dict(version=self.value['release']['version'],stamp=fingerprint(config),stages=self.value['stages'],menu_ready_count=self.value.get('menu_ready_count',0))
+        tx.save(Path(config['state'])/'last-scan.json',saved)
 
     def load_saved_library(self):
         config=read(self.config_path)
@@ -172,9 +207,21 @@ class Engine:
         pending_recovery=any(read(path,{}).get('status') in ('prepared','applying')
                              for path in (state/'backups').glob('*/journal.json'))
         self.update(stages=sorted(rows,key=lambda row:row['name'].casefold()),scanned=False,synced=False,
-                    game=config['game_paks'],mods=str(mods),backups=str(state/'backups'),menu_ready_count=0,
+                    game=config['game_paks'],mods=str(mods),backups=str(state/'backups'),backups_size=backup_bytes(config),menu_ready_count=0,
                     message='Pulsa Escanear para revisar tus mods',
                     error='Hay una recuperación pendiente. Pulsa Escanear con ACR cerrado antes de jugar.' if pending_recovery else None)
+        saved=read(state/'last-scan.json',{})
+        if pending_recovery or not saved.get('stamp'):return
+        if saved.get('version')!=self.value['release']['version']:
+            self.update(scan_note='Nueva versión del gestor: pulsa Escanear una vez.',scan_counts={});return
+        added,removed,modified=differences(saved['stamp'],fingerprint(config))
+        if added or removed or modified:
+            self.update(scan_note='Tus archivos cambiaron desde el último escaneo: {added} nuevos, {removed} quitados, {modified} modificados. Pulsa Escanear.',
+                        scan_counts=dict(added=added,removed=removed,modified=modified))
+        else:
+            # Same version and no file differs in size or date: the last scan still holds.
+            self.update(stages=saved['stages'],scanned=True,synced=True,menu_ready_count=saved.get('menu_ready_count',0),
+                        message='Biblioteca al día',scan_note=None)
 
     def start(self, action, body=None):
         body = body or {}
@@ -210,6 +257,7 @@ class Engine:
                 self.library(manager)
                 manager.hashes.save()
                 self.update(synced=action != 'load', message='Biblioteca al día' if action != 'load' else 'Biblioteca cargada')
+                self.remember_scan()
             except Exception as exc:
                 self.log(str(exc))
                 self.update(error=str(exc), synced=False, message='Requiere tu atención')

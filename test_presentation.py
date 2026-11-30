@@ -95,4 +95,17 @@ class PresentationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:preserve([dict(data=later,internal=True)],{'WrcgExample':prior},new['tables'],Path(temp))
         self.assertEqual(later['tables']['TrackSelection/DT_TracksLocations.uasset']['Exports'][0]['Table']['Data'][0]['Value'][0]['CultureInvariantString'],'owner edited')
 
+    def test_per_stage_route_line_is_kept_and_the_hafren_template_is_not_an_override(self):
+        def ref(key):return dict(Name='MapSmall',StructType='DBReference',Value=[dict(Name='Table',Value='TracksTextures'),dict(Name='Row',Value=key)])
+        variants='TrackSelection/DT_TracksVariants.uasset';textures='TrackSelection/DT_TracksTextures.uasset'
+        def table(rows):return dict(Imports=[],Exports=[dict(Table=dict(Data=rows))])
+        def stage(key):return dict(producer='StageExporter',track='WrcgExample',assets={},tables={variants:table([dict(Name='WrcgExampleFull',Value=[ref(key)])])})
+        menu=lambda key:{variants:table([dict(Name='WrcgExampleFull',Value=[ref(key)])]),textures:table([dict(Name=key,Value=[])])}
+        own=stage('HafrenSouthFullForward_VariantMap')
+        with tempfile.TemporaryDirectory() as temp:preserve([dict(data=own,internal=True)],{},menu('WrcgExample_VariantMap'),Path(temp))
+        self.assertEqual(own['tables'][variants]['Exports'][0]['Table']['Data'][0]['Value'][0]['Value'][1]['Value'],'WrcgExample_VariantMap')
+        template=stage('HafrenSouthFullForward_VariantMap')
+        with tempfile.TemporaryDirectory() as temp:preserve([dict(data=template,internal=True)],{},menu('HafrenSouthFullForward_VariantMap'),Path(temp))
+        self.assertNotIn('presentation_overrides',template)
+
 if __name__=='__main__':unittest.main()

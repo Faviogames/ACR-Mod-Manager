@@ -42,6 +42,7 @@
         {"version": "0.4.4"}
       ],
       "companion_by_content": true,
+      "display_name": "Chile BioBio + Reverse",
       "credits": [
         {
           "what": "stage",
@@ -84,6 +85,48 @@
         "draft": false
       },
       "stem": "pakchunk99-ChileBioBio_P"
+    },
+    "sando_fi_leustu": {
+      "version": "0.2.1",
+      "display_name": "Finland Leustu",
+      "files_by_content": true,
+      "files": {
+        "pakchunk99-FinlandLeustu_P.pak": {
+          "size": 347,
+          "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd"
+        },
+        "pakchunk99-FinlandLeustu_P.utoc": {
+          "size": 2822789,
+          "sha256": "8e390458b4a0ac8067483db81e7ef0421436896c00f3e5db16a4d9a1755f91fe"
+        },
+        "pakchunk99-FinlandLeustu_P.ucas": {
+          "size": 8066007061,
+          "sha256": "eb4ba137f9dabda41305ffd97bcb748af17fa653be328435b1fa4dc683051882"
+        }
+      },
+      "tracks": ["SandoFinLeu"],
+      "compatible_schemas": ["acr-26756580"],
+      "companion": {
+        "pakchunk99-SandoRegistry_2_P.pak": {"size": 347, "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd"},
+        "pakchunk99-SandoRegistry_2_P.ucas": {"size": 1831289, "sha256": "e83965f4a636f00527cce35298852feb30c4b6ef42e2484b6631e9e8adc9d9cd"},
+        "pakchunk99-SandoRegistry_2_P.utoc": {"size": 1610, "sha256": "336c17862e8a6fe433c65a42f3581a71f8b4b84e30f47bcf54429f29563a451a"}
+      },
+      "companion_by_content": true,
+      "credits": [
+        {"what": "stage", "who": "Sando Rally (https://sandorally.com)"},
+        {"what": "road line", "who": "OpenStreetMap contributors", "licence": "ODbL 1.0", "url": "https://www.openstreetmap.org/copyright"},
+        {"what": "elevation", "who": "Copernicus WorldDEM-30 (DLR e.V., Airbus Defence and Space GmbH; European Union, ESA)"},
+        {"what": "elevation checks", "who": "SRTM (U.S. Geological Survey; AWS Terrain Tiles, Mapzen)"},
+        {"what": "elevation and land cover", "who": "National Land Survey of Finland", "licence": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/"},
+        {"what": "textures", "who": "Poly Haven (Amal Kumar, Charlotte Baglioni, Dario Barresi, Greg Zaal, Rob Tuytel)", "licence": "CC0 1.0", "url": "https://polyhaven.com"},
+        {"what": "plants, rocks, props, shaders", "who": "Assetto Corsa Rally (referenced from the player's own game, not included)"}
+      ],
+      "licence": {
+        "file": "LICENSE.txt",
+        "summary": "free download from SandoRally.com for personal play; no selling or paywalls; no changes, conversions or reuse without written permission",
+        "draft": false
+      },
+      "stem": "pakchunk99-FinlandLeustu_P"
     },
     "oxmod_thierache_s1": {
       "adapter": "explicit-paths/1",

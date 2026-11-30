@@ -108,6 +108,33 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(result['removed_backups'],0)
         self.assertTrue(all(folder.exists() for folder in folders))
 
+    def other(self,number):
+        folder=self.backup(number);journal=json.loads((folder/'journal.json').read_text())
+        journal['files'][0]['target']=str(self.mods/'zz_other_mod_P.ucas');tx.save(folder/'journal.json',journal)
+        os.utime(folder/'journal.json',(1000+number,1000+number));return folder
+
+    def test_a_finished_backup_of_other_files_does_not_stop_cleanup_and_old_ones_go(self):
+        folders=[self.backup(1),self.other(2)]+[self.backup(i) for i in range(3,7)]
+        result=clean.cleanup_locked(self.manager,running=lambda:False)
+        self.assertNotIn('deferred',result)
+        self.assertEqual([p.exists() for p in folders],[False,False,False,True,True,True])
+
+    def test_old_level_snapshot_goes_only_if_the_live_file_shares_its_data(self):
+        snapshots=self.root/'snapshots';self.manager.snapshots=snapshots
+        live=self.mods/'level.ucas';live.write_bytes(b'level')
+        def level(number,linked):
+            folder=self.other(number);journal=json.loads((folder/'journal.json').read_text());journal['files'][0]['volume_snapshot']=True
+            tx.save(folder/'journal.json',journal);os.utime(folder/'journal.json',(1000+number,1000+number))
+            copy=snapshots/folder.name/'before/0';copy.parent.mkdir(parents=True)
+            if linked:os.link(live,copy)
+            else:copy.write_bytes(b'only copy')
+            return folder,copy
+        shared,shared_copy=level(1,True);sole,sole_copy=level(2,False)
+        for i in range(3,6):self.backup(i)
+        clean.cleanup_locked(self.manager,running=lambda:False)
+        self.assertFalse(shared.exists());self.assertFalse(shared_copy.exists());self.assertTrue(live.exists())
+        self.assertTrue(sole.exists());self.assertTrue(sole_copy.exists())
+
     def test_game_open_disables_cleanup_and_no_changes_creates_no_new_backup(self):
         for i in range(1,7):self.backup(i)
         result=clean.cleanup_locked(self.manager,running=lambda:True)

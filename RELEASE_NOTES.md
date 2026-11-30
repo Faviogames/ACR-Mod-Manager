@@ -1,3 +1,18 @@
+ACR Pak Manager 0.3.0 — Sando Finland Leustu, per-stage route line, remembered scan, lighter backups
+
+- Adds Sando Rally's Finland Leustu (0.2.1). It is integrated from your own installed registry, like BioBio, and an updated release of the mod is accepted by content instead of exact checksums (same level, no menu tables of its own, registry rows checked against your game's originals). Installing a second Sando mod no longer breaks the first one: Sando reuses one registry name for every stage.
+- Arvaja, Pihlajakoski, Laukaa, Harju and the Finland shakedown now carry their own card, background, rally logo/background and description instead of template images.
+- The route line and elevation profile of each stage are kept when the exporter's menu is installed at scan time, instead of being replaced by Hafren South's template. Without the exporter's menu the template is still used.
+- The manager remembers its last scan. On opening it compares the size and date of your pak/toc/ucas files and catalogs: if nothing changed it shows "MODS FUNCIONANDO"; otherwise it says how many files are new, removed or modified. A new manager version asks for one scan.
+- Backups: finished backups of other mods' files no longer stop automatic cleanup, only the latest 3 are kept, and an old level backup is removed only if the live file shares its data. Settings shows how much disk space the backups really use.
+
+Español: añade Finland Leustu de Sando Rally (0.2.1), integrado desde tu registro instalado; una versión actualizada se acepta por contenido, sin checksums exactos, e instalar un segundo mod de Sando ya no rompe el primero. Arvaja, Pihlajakoski y el resto de Finlandia llevan sus propias imágenes y descripción. El trazado y la elevación de cada mapa se conservan si el menú del exportador está instalado al escanear. El gestor recuerda el último escaneo: al abrir compara tamaño y fecha de tus archivos y solo pide escanear si algo cambió o hay versión nueva. Respaldos: la limpieza ya no se detiene por respaldos de otros mods, se conservan los 3 últimos y un respaldo de nivel antiguo solo se borra si el archivo vivo comparte sus datos; Ajustes muestra lo que ocupan. Instala con el gestor cerrado y pulsa Scan con ACR cerrado.
+
+Validation: 74 Python tests (73 passed, one optional fixture skipped), 4 JavaScript tests; Leustu adoption and a repeat run checked on a copy of the state against the real installed files. No full Sync with rollback and no in-game driving test is claimed.
+
+---
+
+
 ACR Pak Manager 0.2.9 — update from inside the app
 
 - Updates > Update now downloads the latest installer from the official release, verifies its SHA256 against the release's SHA256SUMS.txt, closes the manager and installs the new version. Your mods, backups and settings are kept. "View on GitHub" is still available.

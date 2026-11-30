@@ -147,6 +147,8 @@
     "Pendiente de escanear": "Not scanned",
     "Escanea primero": "Scan first",
     "Escaneo manual: pulsa Escanear cuando añadas o cambies un mod.": "Manual scan: click Scan after adding or changing a mod.",
+    "Nueva versión del gestor: pulsa Escanear una vez.": "New manager version: click Scan once.",
+    "Tus archivos cambiaron desde el último escaneo: {added} nuevos, {removed} quitados, {modified} modificados. Pulsa Escanear.": "Your files changed since the last scan: {added} new, {removed} removed, {modified} modified. Click Scan.",
     "Pulsa Escanear para comprobar el paquete antes de activarlo o desactivarlo.": "Click Scan to check the package before enabling or disabling it.",
     "Pulsa Escanear para encontrar tus tramos o añade uno manualmente.": "Click Scan to find your stages or add one manually.",
     "No soportado": "Not supported",

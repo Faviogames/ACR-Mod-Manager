@@ -6,11 +6,12 @@ from wr_content_imports import remap_row
 from wr_menu_tables import _rows,_row_map,_field,_references
 
 FIELDS={'DT_Tracks':{'Name','TrackImage','LobbyTrackImage'},
-        'DT_TracksVariants':{'Name','VariantImage','LobbyVariantImage'},
+        'DT_TracksVariants':{'Name','VariantImage','LobbyVariantImage','MapSmall','ElevationMap'},
         'DT_TracksLocations':{'Name','HistoryAndTrivia','Logo','Background','BackgroundImage'}}
 DEPENDENCIES={'TracksTextures','TracksLocationsLogos','TracksLocationsBackgrounds'}
 POLICY=2
-LEGACY_IMAGE_PLACEHOLDERS={'HafrenSouthTrack','HafrenSouthBackground'}
+LEGACY_IMAGE_PLACEHOLDERS={'HafrenSouthTrack','HafrenSouthBackground','HafrenSouthFullForward_VariantMap','HafrenSouthFullForward_Elevation'}
+MAPS={'MapSmall','ElevationMap'}  # route line and elevation profile: a per-stage one is kept, the Hafren template is not an override
 LEGACY_DESCRIPTION='Stages imported from WRC Generations. Free Practice only.'
 
 def snapshot(manager,identity):
@@ -120,7 +121,7 @@ def preserve(records,previous,tables,legacy):
                     dest=_field(row,name)
                     if value is None or dest is None:continue
                     if not list(strings(value)):continue
-                    if name.endswith('Image') and table!='DT_TracksLocations':
+                    if (name.endswith('Image') or name in MAPS) and table!='DT_TracksLocations':
                         refs=list(_references(value))
                         desired=list(_references(dest))
                         if any(t=='TracksTextures' and k in LEGACY_IMAGE_PLACEHOLDERS for t,k in refs) and any(t=='TracksTextures' and k.startswith(data['track']+'_') for t,k in desired):
@@ -132,7 +133,7 @@ def preserve(records,previous,tables,legacy):
                         continue
                     if name=='HistoryAndTrivia' and before is None and not (value.get('CultureInvariantString') or value.get('Value')):continue
                     local_source=old.get('catalog_origin')=='official-local-adoption'
-                    if name.endswith('Image') and table!='DT_TracksLocations':
+                    if (name.endswith('Image') or name in MAPS) and table!='DT_TracksLocations':
                         local_source=local_source and any(t=='TracksTextures' and k.startswith(data['track']+'_') for t,k in _references(value))
                     if name in remembered or local_source or canonical(value,source)!=canonical(before,old.get('tables',{}).get(path,source)):
                         replacement=remap_row(value,source,target);row['Value'][row['Value'].index(dest)]=replacement
