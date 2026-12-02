@@ -354,7 +354,8 @@ class Manager:
                 self.cleanup(running=running)
                 self.log('Sin cambios: no se reconstruyen tablas')
                 return {'changed': False, 'stages': [r['data']['id'] for r in active]}
-            retain_installed(self,active,previous_presentation)
+            supplied=[p for p in sorted(incoming.glob('*.utoc')) if is_menu(p.stem) and p.with_suffix('.ucas').is_file()] if incoming else []
+            retain_installed(self,active,previous_presentation,supplied)
             signature = digest(dict(revision=REVISION, game=identity,
                                     physics=tx.sha(Path(__file__).resolve().parent/'physics_recipe.json'),
                                     manifests=[r['data'] for r in active]))

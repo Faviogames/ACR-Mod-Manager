@@ -56,3 +56,13 @@ class UpdatedReleaseTests(unittest.TestCase):
         self.assertEqual(validate_reviewed(data)['version'],'compatible-aaaaaaaaaaaa')
         with self.assertRaises(Exception):validate_reviewed(dict(data,tracks=['Other'],track='Other'))
         with self.assertRaises(Exception):validate_reviewed(dict(data,compatible_schemas=['acr-1']))
+
+
+class LousaTests(unittest.TestCase):
+    def test_per_pc_build_is_accepted_by_content_but_not_with_other_tracks(self):
+        known=catalogue()['hattori_pt_lousa']
+        data=dict(id='hattori_pt_lousa',producer='SandoRallyReviewed',track='AcrXsPtLousa',tracks=known['tracks'],version='compatible-aaaaaaaaaaaa',
+                  files={n:dict(size=5,sha256='a'*64) for n in known['files']},compatible_schemas=known['compatible_schemas'],
+                  companion={n:dict(size=5,sha256='b'*64) for n in known['companion']})
+        self.assertEqual(level_paths(data),known['level_paths'])
+        with self.assertRaises(Exception):validate_reviewed(dict(data,tracks=['Other'],track='Other'))

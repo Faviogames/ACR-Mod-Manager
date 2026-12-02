@@ -108,4 +108,13 @@ class PresentationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:preserve([dict(data=template,internal=True)],{},menu('HafrenSouthFullForward_VariantMap'),Path(temp))
         self.assertNotIn('presentation_overrides',template)
 
+    def test_a_menu_supplied_with_a_manual_import_is_read_but_not_retired(self):
+        from wr_content_presentation import retain_installed
+        supplied=Path('incoming/pakchunk99-WrcgZZStageMenu_P.utoc')
+        manager=SimpleNamespace(state=Path(tempfile.gettempdir()))
+        seen=[];retired=[]
+        with patch('wr_content_discovery.menu_paths',return_value=[]),             patch('wr_content_catalog.read_menu',side_effect=lambda m,toc,legacy:seen.append(toc) or {}),             patch('wr_content_catalog.retain_menu',side_effect=lambda m,toc:retired.append(toc)),             patch('wr_content_presentation.preserve'):
+            retain_installed(manager,[],{},[supplied])
+        self.assertEqual(seen,[supplied]);self.assertEqual(retired,[])
+
 if __name__=='__main__':unittest.main()

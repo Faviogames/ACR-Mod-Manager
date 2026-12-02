@@ -1,3 +1,17 @@
+ACR Pak Manager 0.3.1 — Hattori Rally Portugal Lousã
+
+- Adds Hattori Rally's Portugal Lousã. Its menu entry is named "Hattori Rally" (Portugal flag). Install it with its own installer, then press Scan with ACR closed. The stage is built on each PC, so it is accepted by content; its merged stage list is replaced by the manager's menu (backed up) only if every row is the game's, Lousã's or a stage the manager already has.
+- Scan no longer stops with "Missing installed custom image" when the installed menu omits an image the manager had already saved.
+- A manually imported exporter menu is read to keep its presentation; a failed remembered scan or backup size no longer breaks the operation.
+- The installer removes the old "ACR Mod Manager" Start menu entry.
+
+Español: añade Portugal Lousã de Hattori Rally (instálalo con su instalador y pulsa Scan con ACR cerrado). Scan ya no se detiene por una imagen que el menú instalado omite. El instalador quita el acceso antiguo "ACR Mod Manager".
+
+Validation: 76 Python tests (75 passed, one optional fixture skipped), 4 JavaScript tests; Lousã integration and table build checked twice on a copy of the state against the real installed files. No install with rollback and no in-game driving test is claimed.
+
+---
+
+
 ACR Pak Manager 0.3.0 — Sando Finland Leustu, per-stage route line, remembered scan, lighter backups
 
 - Adds Sando Rally's Finland Leustu (0.2.1). It is integrated from your own installed registry, like BioBio, and an updated release of the mod is accepted by content instead of exact checksums (same level, no menu tables of its own, registry rows checked against your game's originals). Installing a second Sando mod no longer breaks the first one: Sando reuses one registry name for every stage.

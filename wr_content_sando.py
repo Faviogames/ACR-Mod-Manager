@@ -150,7 +150,7 @@ def adopt_installed(manager,identity):
                     # Sando reuses one registry name for every stage: if it now belongs to another adopted stage, this one's saved rows stay valid.
                     if any(registry_paths(manager,o) and all(manager.hashes.file(p)==o[p.name]['sha256'] for p in registry_paths(manager,o))
                            for i,d in catalogue().items() if i!=stage_id
-                           for o in [read(manager.state/'catalog'/(d['stem']+'.stage.json'),{}).get('companion',{})]):
+                           for o in [read(manager.state/'catalog'/(d['stem']+'.stage.json'),{}).get('companion',{})] if set(o)==set(saved)):
                         continue
                 except StaleFiles:
                     pass

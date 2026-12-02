@@ -72,6 +72,10 @@ def backup_bytes(config):
     return total
 
 
+def safe_backup_bytes(config):
+    try:return backup_bytes(config)
+    except Exception:return None
+
 def differences(old,new):
     """(added, removed, modified) file counts between two fingerprints."""
     return (len(new.keys()-old.keys()),len(old.keys()-new.keys()),sum(1 for k in old.keys()&new.keys() if old[k]!=new[k]))
@@ -173,15 +177,19 @@ class Engine:
         with self.lock:
             self.previews = previews
         self.update(stages=sorted(rows, key=lambda r: r['name'].casefold()), game=str(manager.tools.stock),
-                    mods=str(manager.mods), backups=str(manager.state/'backups'), backups_size=backup_bytes(manager.config),
+                    mods=str(manager.mods), backups=str(manager.state/'backups'), backups_size=safe_backup_bytes(manager.config),
                     library_issue=adoption_error, menu_ready_count=sum(r.get('menu_ready',False) for r in rows))
 
     def remember_scan(self):
-        config=read(self.config_path)
-        with self.lock:
-            if self.value['error'] or self.value.get('library_issue'):return
-            saved=dict(version=self.value['release']['version'],stamp=fingerprint(config),stages=self.value['stages'],menu_ready_count=self.value.get('menu_ready_count',0))
-        tx.save(Path(config['state'])/'last-scan.json',saved)
+        # A convenience only: if it cannot be written, the next opening simply asks for a scan.
+        try:
+            config=read(self.config_path)
+            with self.lock:
+                if self.value['error'] or self.value.get('library_issue'):return
+                saved=dict(version=self.value['release']['version'],stamp=fingerprint(config),stages=self.value['stages'],menu_ready_count=self.value.get('menu_ready_count',0))
+            tx.save(Path(config['state'])/'last-scan.json',saved)
+        except Exception as exc:
+            self.log('No se pudo guardar el último escaneo: '+str(exc))
 
     def load_saved_library(self):
         config=read(self.config_path)
@@ -207,14 +215,17 @@ class Engine:
         pending_recovery=any(read(path,{}).get('status') in ('prepared','applying')
                              for path in (state/'backups').glob('*/journal.json'))
         self.update(stages=sorted(rows,key=lambda row:row['name'].casefold()),scanned=False,synced=False,
-                    game=config['game_paks'],mods=str(mods),backups=str(state/'backups'),backups_size=backup_bytes(config),menu_ready_count=0,
+                    game=config['game_paks'],mods=str(mods),backups=str(state/'backups'),backups_size=safe_backup_bytes(config),menu_ready_count=0,
                     message='Pulsa Escanear para revisar tus mods',
                     error='Hay una recuperación pendiente. Pulsa Escanear con ACR cerrado antes de jugar.' if pending_recovery else None)
-        saved=read(state/'last-scan.json',{})
-        if pending_recovery or not saved.get('stamp'):return
-        if saved.get('version')!=self.value['release']['version']:
-            self.update(scan_note='Nueva versión del gestor: pulsa Escanear una vez.',scan_counts={});return
-        added,removed,modified=differences(saved['stamp'],fingerprint(config))
+        try:
+            saved=read(state/'last-scan.json',{})
+            if pending_recovery or not saved.get('stamp'):return
+            if saved.get('version')!=self.value['release']['version']:
+                self.update(scan_note='Nueva versión del gestor: pulsa Escanear una vez.',scan_counts={});return
+            added,removed,modified=differences(saved['stamp'],fingerprint(config))
+        except Exception:
+            return  # unreadable or changing files: keep the normal "Scan" prompt
         if added or removed or modified:
             self.update(scan_note='Tus archivos cambiaron desde el último escaneo: {added} nuevos, {removed} quitados, {modified} modificados. Pulsa Escanear.',
                         scan_counts=dict(added=added,removed=removed,modified=modified))

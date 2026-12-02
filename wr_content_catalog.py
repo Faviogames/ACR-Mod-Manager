@@ -170,8 +170,13 @@ def cached_record(manager, folder, toc, identity):
 
 
 def adopt_installed(manager, identity):
-    from wr_content_sando import adopt_installed as adopt_sando
-    adopt_sando(manager, identity)
+    # Official stages first: a third-party merged registry is checked against their saved rows.
+    adopt_official(manager, identity)
+    from wr_content_sando import adopt_installed as adopt_third_party
+    adopt_third_party(manager, identity)
+
+
+def adopt_official(manager, identity):
     catalog=official_catalog()
     if not catalog:
         return

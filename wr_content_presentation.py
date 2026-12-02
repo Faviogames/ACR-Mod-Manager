@@ -87,7 +87,6 @@ def preserve(records,previous,tables,legacy):
         old=previous.get(data['track'],{})
         overrides=deepcopy(old.get('presentation_overrides',dict(fields={},packages=[])))
         copied=set();pending=set();changed=False
-        absent_from_menu=data['track'] not in _row_map(tables,'DT_Tracks')
         def dependency(table,key):
             nonlocal changed
             if table not in DEPENDENCIES or (table,key) in copied:return
@@ -156,7 +155,7 @@ def preserve(records,previous,tables,legacy):
             files=[p for p in (Path(legacy)/Path(package).parent).glob(Path(package).name+'.*') if p.suffix in ('.uasset','.uexp','.ubulk','.uptnl')]
             if not any(p.suffix=='.uasset' for p in files):
                 saved={p:r for p,r in old.get('assets',{}).items() if p.rsplit('.',1)[0]==package}
-                if absent_from_menu and package+'.uasset' in saved:
+                if package+'.uasset' in saved:  # the installed menu may omit an image saved earlier
                     data.setdefault('assets',{}).update(deepcopy(saved));changed=True
                     if package not in overrides['packages']:overrides['packages'].append(package)
                     continue
@@ -170,7 +169,7 @@ def preserve(records,previous,tables,legacy):
             data['presentation_overrides']=overrides
             record['_presentation_changed']=True
 
-def retain_installed(manager,records,previous):
+def retain_installed(manager,records,previous,supplied=()):
     from wr_content import NAME,is_menu
     from wr_content_catalog import read_menu,retain_menu
     import wr_content_transaction as tx
@@ -178,8 +177,9 @@ def retain_installed(manager,records,previous):
     from wr_content_discovery import menu_paths
     sources=sorted(menu_paths(manager),
                    key=lambda p:(p.stem!=NAME,p.name))
-    for toc in sources:
+    for toc in [*sources,*supplied]:
         with tx.temporary_directory(manager.state,prefix='adopt-') as temporary:
             legacy=Path(temporary);tables=read_menu(manager,toc,legacy)
             preserve(records,previous,tables,legacy)
-            if toc.stem!=NAME:retain_menu(manager,toc)
+            # A menu supplied with a manual import is only read: it is not installed, so there is nothing to retire.
+            if toc.stem!=NAME and toc not in supplied:retain_menu(manager,toc)

@@ -74,3 +74,7 @@ Thierache lifecycle/rollback passed in isolation and the owner confirmed it
 worked in game. Game validation is scoped to that reviewed mod release/build.
 The 0.2.0 draft was superseded before public release; original game assets and
 third-party level packages remain excluded from publication.
+
+## Future
+
+- When there are several Portugal rallies, consider grouping Lousã (Hattori Rally) inside the WrcgPortugal location, keeping its own entry when that one is not installed.

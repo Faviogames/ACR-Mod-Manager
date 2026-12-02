@@ -40,7 +40,7 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
     if any(p in TABLES for p in contents) or not set(known['level_paths'])<=set(contents):
         raise ValueError('El contenido del nivel no coincide con la publicación revisada')
     from wr_content_discovery import folders
-    candidates=list(dict.fromkeys([folder,folder.parent/known['installer_registry'],*folders(manager)]))
+    candidates=list(dict.fromkeys([folder,folder.parent/known.get('installer_registry','.'),*folders(manager)]))
     source=next((p for p in candidates if all((p/name).is_file() for name in known['companion'])),None)
     if source is None:
         raise ValueError('Primera integración: falta el registro original de '+known['display_name'])
@@ -62,7 +62,14 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
             if keys:selected[relative]=part
         if by_content:
             foreign=foreign_rows(tables,selected,manager.tools.extract_stock(scratch/'stock',scratch)[0])
+            if known.get('merged_registry'):
+                # This installer copies other mods' rows into its list; the manager rebuilds those from its own records.
+                ours=managed_rows(manager)
+                foreign=[row for row in foreign if row not in ours]
             if foreign: raise ValueError('El registro de '+known['display_name']+' trae datos ajenos al mod ('+', '.join(foreign[:3])+'); no se sustituye')
+        if known.get('location_name'):
+            for row in _rows(selected['TrackSelection/DT_TracksLocations.uasset']):
+                next(v for v in row['Value'] if v['Name']=='Name')['CultureInvariantString']=known['location_name']
         assets={}
         for package in known['ui_packages']:
             paths=[p for p in (scratch/Path(package).parent).glob(Path(package).name+'.*') if p.suffix in ('.uasset','.uexp','.ubulk','.uptnl')]
@@ -82,6 +89,12 @@ def prepare_one(manager, folder, identity, stage_id, known, destination):
         tx.save(destination,data)
         manager.load_manifest(destination,identity,files_root=folder)
     return destination
+
+
+def managed_rows(manager):
+    return {Path(relative).stem+'/'+row['Name']
+            for path in (manager.state/'catalog').glob('*.stage.json')
+            for relative,asset in read(path,{}).get('tables',{}).items() for row in _rows(asset)}
 
 
 def prepare_incoming(manager,folder,identity,destination):
@@ -121,6 +134,18 @@ def select_release(manager, folder, definition):
         try: check_files(manager, folder, known['files'])
         except ValueError: continue
         return known
+    if definition.get('files_by_content'):
+        # Built on each player's PC, so hashes differ: level, absence of tables and registry rows are checked at adoption.
+        files = {}
+        for name in definition['files']:
+            path = folder/name
+            if path.is_symlink() or not path.is_file() or path.stat().st_size <= 0:
+                raise ValueError('Paquete externo incompleto: '+str(path))
+            files[name] = dict(size=path.stat().st_size, sha256=manager.hashes.file(path))
+        from wr_content_tools import run
+        run(manager.tools.ret, 'verify', folder/(definition['stem']+'.utoc'))
+        # shortcut: the built files carry no version, so the reviewed one is shown; revisit when the author releases another.
+        return dict(definition, files=files)
     if not definition.get('compatible_update_layout'):
         raise ValueError('Publicación externa incompleta o sin revisar: '+definition['stem'])
     files = {}

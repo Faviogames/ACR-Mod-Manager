@@ -104,14 +104,11 @@ internal static class Program
         var shellType = Type.GetTypeFromProgID("WScript.Shell"); if (shellType is null) return;
         dynamic shell = Activator.CreateInstance(shellType)!;
         var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        foreach (var name in new[] { "ACR Pak Manager.lnk", "ACR Mod Manager.lnk" })
-        {
-            var path = Path.Combine(programs, name);
-            if (name == "ACR Mod Manager.lnk" && !File.Exists(path)) continue;
-            dynamic shortcut = shell.CreateShortcut(path);
-            shortcut.TargetPath = launcher; shortcut.WorkingDirectory = Home;
-            shortcut.Description = "ACR Pak Manager — community stages and mods"; shortcut.Save();
-        }
+        // The old "ACR Mod Manager" Start menu entry made Windows search show two apps: drop it (the .exe alias stays for old updaters).
+        try { File.Delete(Path.Combine(programs, "ACR Mod Manager.lnk")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        dynamic shortcut = shell.CreateShortcut(Path.Combine(programs, "ACR Pak Manager.lnk"));
+        shortcut.TargetPath = launcher; shortcut.WorkingDirectory = Home;
+        shortcut.Description = "ACR Pak Manager — community stages and mods"; shortcut.Save();
     }
     static void SelfTest(string report)
     {

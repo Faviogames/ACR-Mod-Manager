@@ -23,6 +23,7 @@ English / EspaÃ±ol are available in the app. Updates opens the official releas
 
 ## Reviewed external mods
 
+- **Portugal Lousã 0.3 — Hattori Rally:** install it with its own installer, then Scan with ACR closed. Its stage list is replaced by the manager menu only when every row is known.
 - **Chile BioBio 0.4.4 / 0.4.5 â€” Sando Rally:** forward and reverse managed together. First integration needs its original registry triplet installed alongside the level files.
 - **ThiÃ©rache S1 3.3 / 3.4 â€” Oxmod:** First integration needs its original registry triplet installed alongside the level files.
 

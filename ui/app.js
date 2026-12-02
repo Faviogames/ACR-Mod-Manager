@@ -148,7 +148,7 @@ async function boot() {
     if(progress) {const percent=Math.min(100,progress.done/Math.max(progress.total,1)*100);$('progress').value=percent;$('progress-name').textContent=progress.name;$('progress-text').textContent=`${size(progress.done)} / ${size(progress.total)} · ${Math.round(percent)} %`;}
     else {$('progress').removeAttribute('value');$('progress-name').textContent=message(state.message);$('progress-text').textContent='';}
     $('log').textContent=state.logs.map(message).join('\n');$('activity-summary').textContent=state.error?t('Revisar detalles'):state.busy?t('Operación en curso'):t('Todo bajo control');
-    $('game-path').textContent=state.game || t('Detectando…');$('mods-path').textContent=state.mods || t('Detectando…');$('backups-path').textContent=state.backups?state.backups+(state.backups_size!==undefined?' · '+size(state.backups_size):''):t('Detectando…');
+    $('game-path').textContent=state.game || t('Detectando…');$('mods-path').textContent=state.mods || t('Detectando…');$('backups-path').textContent=state.backups?state.backups+(state.backups_size!=null?' · '+size(state.backups_size):''):t('Detectando…');
     const update=state.updates || {status:'idle'};
     $('updates').classList.toggle('update-available',update.status==='available');
     $('update-badge').hidden=update.status!=='available';
