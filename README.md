@@ -6,12 +6,24 @@ Manage supported community stages for Assetto Corsa Rally.
 
 **[Your records online!](https://acrsplits.online/)**
 
+## What's new in 0.4.0
+
+Browse more stages at once, see which ones are in the menu and follow scan progress above the list. Open **Activity** to see why a change could not be applied. **Settings** now groups language, game folders and menu repair.
+
+### Rally New Zealand
+
+With the supported stages installed, close ACR and click **Scan**. The official database provides the rally logo, background and description, plus individual stage cards and backgrounds for **Te Hutewai**, **Batley** and **Brooks** in both directions. Search for either **New Zealand** or **Nueva Zelanda**.
+
+![ACR Pak Manager 0.4.0 showing the three New Zealand stages with Batley selected](images/ACR-Pak-Manager-0.4.0-New-Zealand.png)
+
+**En español** · Cierra ACR y pulsa **Escanear** para actualizar el logo, el fondo y la descripción de Nueva Zelanda, además de las imágenes de sus tres tramos en ambos sentidos. La barra superior muestra el resultado. Abre **Actividad** para consultar los detalles. Los tramos se instalan por separado.
+
 ## Get started
 
-1. Install and open ACR Pak Manager. Steam libraries are detected automatically; if necessary, select your Steam folder.
+1. Install and open ACR Pak Manager. Steam libraries are detected automatically. If needed, select your Steam folder.
 2. Install a supported mod normally, or put its complete `.pak` / `.utoc` / `.ucas` set in `Paks` or `~mods`.
 3. Close ACR and click **Scan**. The manager builds the menu tables from your installed game's originals and the supported stages it finds, and applies them together. If the menu cannot be updated, the manager keeps the previous menu and shows the reason.
-4. Use **Enable / Disable** to apply changes immediately; disabled stages are kept outside the game installation.
+4. Use **Enable / Disable** to apply changes immediately. Disabled stages are kept outside the game installation.
 
 Starting with 0.3.7, **Scan** downloads new artwork and official rally descriptions as they become available. Recovery is automatic. No level packs or game originals are distributed here.
 
