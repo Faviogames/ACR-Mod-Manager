@@ -35,6 +35,8 @@ Windows x64, Microsoft Edge WebView2 Runtime and a compatible ACR installation a
 - **Laukaa (Finland) — Larry:** install it normally and scan with ACR closed.
 - **Finland Leustu — Sando Rally:** install it with its own installer, then Scan with ACR closed.
 - **Chile BioBio 0.4.4 / 0.4.5 — Sando Rally:** forward and reverse managed together.
+- **Fafe and Ouninpohja — BaltiRacing:** add each unzipped folder with the manager.
+- **Tossa de Mar - Sant Feliu — Albert Palahí:** add the unzipped folder, or use its installer and then Scan with ACR closed.
 - **Thiérache S1 3.3 / 3.4 — Oxmod.**
 
 ## Mod authors
